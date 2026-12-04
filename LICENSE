@@ -1,0 +1,48 @@
+Chaff Source-Available License, version 1.0
+
+Copyright (c) 2026 the owner of the myOpenFrankOS repository
+(https://github.com/fexare/myOpenFrankOS), referred to below as "the Licensor".
+
+The "Software" means the source code, assets, documentation and build files in this
+repository, and any compiled or packaged form of them.
+
+1. Permission to use, copy and modify
+   You may use, copy and modify the Software, for any non-commercial purpose, free of charge,
+   subject to the conditions below.
+
+2. Redistribution requires source
+   You may redistribute the Software, modified or unmodified, in source or compiled form,
+   only if:
+   a. you make the complete corresponding source code of what you distribute (including
+      your modifications and the scripts needed to build it) available to every recipient,
+      at no charge, under this same license;
+   b. you keep this license text and the copyright notice above intact; and
+   c. you state clearly that you changed the Software, if you did.
+   You may not redistribute the Software, or anything built from it, in compiled or packaged
+   form only.
+
+3. No sale without permission
+   You may not sell the Software, charge for access to it, include it in a product or
+   service that is sold, or otherwise use it for commercial advantage, unless you first
+   obtain written permission from the Licensor. To ask for permission or a commercial
+   license, contact the Licensor through https://github.com/fexare/myOpenFrankOS
+   (open an issue or use the contact details on the owner's GitHub profile).
+
+4. No trademark rights
+   This license grants no rights to use the Licensor's names or logos, or the names of
+   any other project, to endorse or promote derived works.
+
+5. Termination
+   If you break any condition of this license, your rights under it end automatically.
+   They are restored if you fix the breach within 30 days of first learning of it.
+
+6. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE LICENSOR OR CONTRIBUTORS BE LIABLE FOR
+   ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR OTHER DEALINGS IN
+   THE SOFTWARE.
+
+Third-party components bundled with or downloaded by the Software (for example Electron,
+Playwright and Android libraries) remain under their own licenses.

@@ -1,0 +1,62 @@
+# Chaff (myOpenFrankOS)
+
+Chaff is a source-available browsing-noise generator. Ad trackers and data brokers build a profile of
+you from the sites your network visits. Chaff runs a separate, app-owned browser that browses as a
+rotating cast of made-up personas (a birder, a home baker, a fly fisher...), so the profile built about
+your connection fills up with plausible interests that aren't yours.
+
+It is an independent, clean-room alternative to FrankOS. It shares no code, text or artwork with
+FrankOS and is not affiliated with it.
+
+## Platforms
+
+| Platform | Folder     | Status      |
+|----------|------------|-------------|
+| Windows  | `desktop/` | in progress |
+| Android  | `android/` | in progress |
+| macOS    | `desktop/` | planned (same Electron app, built on a Mac) |
+| iOS      | `ios/`     | planned     |
+
+## Features
+
+- **Personas**: a set of made-up people, each with their own sites and searches. Turn each on or off.
+  Personas in sensitive categories (health, pregnancy, finance) are off by default.
+- **Noise sessions**: visits persona sites and runs real searches, reads pages for a few seconds and
+  follows a couple of same-site links. It never logs in, fills forms, buys anything or downloads files.
+- **Background mode**: runs sessions while the computer is idle, with a daily cap you choose.
+- **Mixed session**: one long session mixing pages from every persona.
+- **Price check**: compares prices and trackers seen by a persona-aged profile against a fresh
+  one on retail and travel sites, to spot personalised pricing.
+- **Stats and points**: pages visited, tracker requests fed, top tracker domains, streaks, ranks and
+  persona unlocks.
+- **Site health**: sites that fail three times in a row are dropped.
+- Tray / menu-bar control on desktop and a notification with controls on Android.
+
+## Privacy
+
+- Chaff never opens or copies your own browser profile, cookies, passwords or history. All noise
+  runs in a separate profile that Chaff owns.
+- Nothing is sent to the developers: no telemetry, accounts or analytics.
+- The only network traffic is the noise browsing itself and, if you enable it, the update check
+  against this repository's GitHub releases.
+- Chaff doesn't hide that it is automated. Sites that block automated browsers are skipped.
+
+## Building
+
+See `desktop/README.md` (Windows and macOS) and `android/README.md` (Android).
+
+## Responsible use
+
+Noise browsing loads real pages from your network and adds load to the sites it visits. Keep the
+intensity reasonable, and check that automated browsing is allowed on your network.
+
+## License
+
+Chaff Source-Available License 1.0 (see `LICENSE`). In short:
+
+- You may use, copy and modify Chaff for free, for non-commercial purposes.
+- If you redistribute it, modified or not, you must share the complete source under the same license.
+- You may not sell it or use it commercially without written permission from the repository owner.
+  Contact them through https://github.com/fexare/myOpenFrankOS.
+
+This is a source-available license, not an OSI-approved open-source license.

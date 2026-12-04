@@ -1,0 +1,34 @@
+# private working notes (clean-room spec of the original app): never publish
+spec/
+
+# dependencies and build output
+node_modules/
+dist/
+out/
+build/
+*.log
+
+# Android
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.idea/
+android/captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Apple
+**/DerivedData/
+**/xcuserdata/
+*.ipa
+*.dmg
+*.xcarchive
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
