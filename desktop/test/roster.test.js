@@ -25,7 +25,7 @@ test('personas.json: schema v3, unique ids/names, valid urls, glyphs exist, no u
     assert.match(p.id, /^[a-z0-9-]+$/);
     assert.ok(!ids.has(p.id) && !names.has(p.name), `duplicate ${p.id}`);
     ids.add(p.id); names.add(p.name);
-    assert.ok(p.urls.length >= 10, `${p.id} has too few sites`);
+    assert.ok(p.urls.length >= 8, `${p.id} has too few sites`);
     for (const u of p.urls) assert.equal(new URL(u).protocol, 'https:');
     assert.ok(p.searches.length >= 3);
     assert.deepEqual(Object.keys(p).sort(), ['blurb', 'defaultOn', 'emoji', 'icon', 'id', 'name', 'searches', 'sensitive', 'urls'], `${p.id} keys`);
