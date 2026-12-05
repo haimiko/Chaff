@@ -1,10 +1,10 @@
-# Chaff for Windows
+# Chaff for Windows and macOS
 
 Chaff buries your real browsing in noise. It runs 26 made-up personas (a beekeeper, an opera buff, a model
-rocketeer...) through the installed Microsoft Edge (or Google Chrome), each in its own browser profile, so the
-trackers and data brokers profiling your connection collect interests that are not yours. It can also scan shop
-pages with a persona's aged profile next to a fresh, empty one, to see which trackers react and whether prices
-differ.
+rocketeer...) through the installed Microsoft Edge or Google Chrome (Edge first on Windows, Chrome first on
+macOS), each in its own browser profile, so the trackers and data brokers profiling your connection collect
+interests that are not yours. It can also scan shop pages with a persona's aged profile next to a fresh, empty
+one, to see which trackers react and whether prices differ.
 
 Chaff never opens, copies or reads your own browser profile, never signs in anywhere, never clicks ads or fills
 forms, and never tries to get past a bot check: a site that shows one gets a strike and is dropped after three.
@@ -12,8 +12,9 @@ It does not disguise the browser (no spoofed user agent, device or referrer).
 
 ## Requirements
 
-- Windows 10 or 11, x64.
-- Microsoft Edge (preinstalled on Windows) or Google Chrome. No browser download is needed.
+- Windows 10 or 11, x64; or macOS 12 or later (Apple silicon or Intel).
+- Microsoft Edge (preinstalled on Windows) or Google Chrome. No browser download is needed. On macOS Chrome is
+  used first, then Edge.
 - To build from source: Node.js 20+.
 
 ## Run from source
@@ -25,8 +26,9 @@ npm start
 
 If `npm start` says Electron failed to install, run `node node_modules/electron/install.js` once.
 
-Chaff lives in the notification area: closing the window keeps it running; quit from the tray icon's menu.
-Left-click the tray icon to open the window. Only one copy runs at a time.
+Chaff lives in the notification area (Windows) or the menu bar (macOS): closing the window keeps it running;
+quit from the tray icon's menu. Left-click the tray icon to open the window (on macOS the menu opens; choose
+"Open Chaff"). On macOS the Dock icon is shown only while the window is open. Only one copy runs at a time.
 
 ## Personas
 
@@ -51,7 +53,9 @@ provider has a consent screen with its value, risk and terms; nothing runs until
 yourself. Rules, all enforced in code (`src/linked/`):
 
 - Signing in: Chaff opens Edge with only `--user-data-dir` pointing at `%APPDATA%\Chaff\linked\profile` (no
-  automation, no DevTools port) and waits until you close it. It refuses if that profile is already open.
+  automation, no DevTools port) and waits until you close it. On macOS it starts a new Chrome instance the same way
+  (`open -n -W -a "Google Chrome" --args --user-data-dir=...`), with the profile under
+  `~/Library/Application Support/Chaff/linked/profile`. It refuses if that profile is already open.
 - Linked sessions: every request passes a network guard that blocks non-GET navigations, ad-click URLs, account,
   settings, payment, cart, messaging and posting pages, and provider pages outside a per-provider allow-list
   (YouTube watch pages, Amazon product pages). Chaff never types, fills or submits forms, or clicks buttons; it
@@ -114,9 +118,32 @@ npm run dist
 Writes `dist\Chaff-Setup-<version>.exe` (NSIS installer, per-user) and `dist\Chaff-Portable-<version>.exe`.
 Builds are unsigned, so Windows SmartScreen will warn on first run.
 
+## Build the Mac app
+
+On a Mac (Xcode command line tools, Node.js 20+):
+
+```sh
+npm ci
+npm test
+npm run dist:mac
+```
+
+Writes `dist/Chaff-<version>-mac-arm64.dmg` and `-mac-x64.dmg` plus `.zip` copies of each. Do not upload
+`dist/builder-debug.yml`: it holds local paths.
+
+### Opening an unsigned Mac app (Gatekeeper)
+
+The Mac build is not signed or notarized with an Apple developer ID, so macOS will not open it with a double
+click the first time ("cannot be opened because the developer cannot be verified"). Drag Chaff to Applications,
+then right-click (or Control-click) it, choose **Open**, and click **Open** again in the dialog. macOS remembers
+the choice. On recent macOS versions the dialog may only offer "Done": open System Settings > Privacy & Security,
+scroll to the message about Chaff and click **Open Anyway**. An unsigned Mac app cannot update itself: when an
+update is found Chaff opens the releases page instead.
+
 ## Where things are kept
 
-Everything is in `%APPDATA%\Chaff`:
+Everything is in `%APPDATA%\Chaff` on Windows and `~/Library/Application Support/Chaff` on macOS (same layout;
+the table uses Windows separators):
 
 | Path | What |
 |---|---|
@@ -156,5 +183,6 @@ No telemetry, no accounts, no developer server, no IP lookup.
   state and activity log, the profile window and wipe, the session guard and the linked session runner.
 - `src/harness/`: scans (aged vs fresh profile), price extraction, price/tracker analysis.
 - `src/validation/`: level 3 probe, ad reading, probe and seed lists.
-- `src/core/`: data paths, JSON store, settings, stats/points/ranks, updates.
+- `src/core/`: data paths, JSON store, settings, stats/points/ranks, updates, and `platform.js` (everything that
+  differs between Windows and macOS: browser order and paths, profile lock, login item, tray images, wording).
 - `src/ui/`: the pages (plain HTML/CSS/JS, system fonts, strict CSP).

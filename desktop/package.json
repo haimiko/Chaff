@@ -2,7 +2,7 @@
   "name": "chaff",
   "productName": "Chaff",
   "version": "0.1.0",
-  "description": "Chaff: browsing-noise generator for Windows",
+  "description": "Chaff: browsing-noise generator for Windows and macOS",
   "author": "Chaff contributors",
   "private": true,
   "main": "src/main.js",
@@ -15,7 +15,8 @@
     "smoke": "node scripts/smoke.js",
     "validate:live": "node validation/level2.js",
     "validate:l3-dry": "node scripts/level3-dry-run.js",
-    "dist": "electron-builder --win nsis portable --x64 --publish never"
+    "dist": "electron-builder --win nsis portable --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --x64 --arm64 --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
@@ -70,6 +71,33 @@
     },
     "portable": {
       "artifactName": "Chaff-Portable-${version}.${ext}"
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.utilities",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null,
+      "artifactName": "Chaff-${version}-mac-${arch}.${ext}",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "artifactName": "Chaff-${version}-mac-${arch}.${ext}"
     },
     "publish": {
       "provider": "github",

@@ -32,6 +32,8 @@ function hourSelect(value, onchange, disabled) {
 async function render() {
   const welcome = new URLSearchParams(location.search).get('welcome');
   const bg = s.background;
+  const isMac = s.platform === 'darwin';
+  const L = s.labels || { startAtLogin: 'Start Chaff when I sign in to Windows', startAtLoginNote: 'Starts quietly in the notification area.', trayPlace: 'the notification area', browserAuto: 'Microsoft Edge (Chrome if Edge is missing)' };
   main.replaceChildren(backLink());
   if (welcome) {
     main.append(h('section', { class: 'card signal', style: 'margin-bottom:20px' },
@@ -56,7 +58,7 @@ async function render() {
     } }, 'Run one session now'), bgStatus)));
 
   const brStatus = h('div', { class: 'status' });
-  const browserSel = h('select', {}, ...[['auto', 'Microsoft Edge (Chrome if Edge is missing)'], ['msedge', 'Microsoft Edge'], ['chrome', 'Google Chrome']].map(([v, l]) => h('option', { value: v, selected: s.browser === v }, l)));
+  const browserSel = h('select', {}, ...[['auto', L.browserAuto], ['msedge', 'Microsoft Edge'], ['chrome', 'Google Chrome']].map(([v, l]) => h('option', { value: v, selected: s.browser === v }, l)));
   browserSel.addEventListener('change', () => save({ browser: browserSel.value }, brStatus));
   const engSel = h('select', {}, ...[['bing', 'Bing'], ['duckduckgo', 'DuckDuckGo']].map(([v, l]) => h('option', { value: v, selected: s.searchEngine === v }, l)));
   engSel.addEventListener('change', () => save({ searchEngine: engSel.value }, brStatus));
@@ -100,9 +102,9 @@ async function render() {
 
   const winStatus = h('div', { class: 'status' });
   main.append(h('section', { class: 'card', style: 'margin-top:20px' },
-    h('h2', {}, 'Windows'),
-    check('Start Chaff when I sign in to Windows', s.isPackaged ? 'Starts quietly in the notification area.' : 'Takes effect in the installed app (not when run with npm start).', s.startWithWindows, (v) => save({ startWithWindows: v }, winStatus)),
-    h('p', {}, 'Closing the window keeps Chaff running in the notification area. Quit it from the tray icon\'s menu.'), winStatus));
+    h('h2', {}, isMac ? 'Mac' : 'Windows'),
+    check(L.startAtLogin, s.isPackaged ? L.startAtLoginNote : 'Takes effect in the installed app (not when run with npm start).', s.startWithWindows, (v) => save({ startWithWindows: v }, winStatus)),
+    h('p', {}, `Closing the window keeps Chaff running in ${L.trayPlace}. Quit it from the ${isMac ? 'menu bar icon' : 'tray icon'}'s menu.`), winStatus));
 
   const upStatus = h('div', { class: 'status' });
   const u = await api.updates.status();

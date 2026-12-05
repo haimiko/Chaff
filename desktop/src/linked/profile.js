@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { dataDir } = require('../core/paths');
+const platform = require('../core/platform');
 const { launchPersistent, closeContext, pidsByCommandLine } = require('../engine/browser');
 const { providerById, catalog } = require('./rules');
 const detect = require('./detect');
@@ -25,24 +26,34 @@ function isLinkedPath(dir) {
  * counts too. Never automate the profile while its sign-in window is open.
  */
 async function inUse(dir = profileDir()) {
-  const lock = path.join(dir, 'lockfile');
-  if (fs.existsSync(lock)) {
-    try {
-      fs.rmSync(lock); // succeeds only when no browser holds it (a stale lock from a crash is cleared)
-    } catch {
-      return true;
+  if (process.platform === 'win32') {
+    const lock = path.join(dir, platform.lockName('win32'));
+    if (fs.existsSync(lock)) {
+      try {
+        fs.rmSync(lock); // succeeds only when no browser holds it (a stale lock from a crash is cleared)
+      } catch {
+        return true;
+      }
+    }
+  } else {
+    // macOS: SingletonLock is a symlink to "<host>-<pid>"; a live pid means the profile is open.
+    let target = null;
+    try { target = fs.readlinkSync(path.join(dir, platform.lockName(process.platform))); } catch { /* no lock */ }
+    const pid = platform.lockPid(target);
+    if (pid) {
+      try { process.kill(pid, 0); return true; } catch (e) { if (e.code === 'EPERM') return true; }
     }
   }
   try { return (await pidsByCommandLine(dir)).length > 0; } catch { return false; }
 }
 
-/** Installed Edge / Chrome, in the order the browser setting asks for. */
-function browserExe(choice = 'auto', env = process.env) {
-  const roots = [env['ProgramFiles(x86)'], env.ProgramFiles, env.LOCALAPPDATA].filter(Boolean);
-  const edge = roots.map((r) => path.join(r, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
-  const chrome = roots.map((r) => path.join(r, 'Google', 'Chrome', 'Application', 'chrome.exe'));
-  const order = choice === 'chrome' ? [...chrome, ...edge] : [...edge, ...chrome];
-  return order.find((p) => fs.existsSync(p)) || null;
+/** Installed Edge / Chrome, in the order the browser setting asks for (Chrome first on macOS). */
+function browserCandidate(choice = 'auto', env = process.env, os = process.platform) {
+  return platform.browserCandidates(choice, { platform: os, env }).find((c) => fs.existsSync(c.app || c.exe)) || null;
+}
+function browserExe(choice = 'auto', env = process.env, os = process.platform) {
+  const c = browserCandidate(choice, env, os);
+  return c ? c.exe : null;
 }
 
 /** Command-line arguments for the sign-in window: the profile folder and the page, nothing else. */
@@ -56,9 +67,10 @@ function windowArgs(dir, url) { return [`--user-data-dir=${dir}`, url]; }
 async function openWindow(url, { browser = 'auto' } = {}) {
   const dir = profileDir();
   if (await inUse(dir)) return { ok: false, error: 'The linked browser profile is already open. Close that window first.' };
-  const exe = browserExe(browser);
-  if (!exe) return { ok: false, error: 'Microsoft Edge or Google Chrome is needed.' };
-  const child = spawn(exe, windowArgs(dir, url), { detached: false, stdio: 'ignore', windowsHide: false });
+  const found = browserCandidate(browser);
+  if (!found) return { ok: false, error: process.platform === 'darwin' ? 'Google Chrome or Microsoft Edge is needed.' : 'Microsoft Edge or Google Chrome is needed.' };
+  const { cmd, args } = platform.windowCommand(found, dir, url);
+  const child = spawn(cmd, args, { detached: false, stdio: 'ignore', windowsHide: false });
   const closed = new Promise((resolve) => {
     child.once('exit', async () => {
       // The first process can hand over to the browser it starts; wait until nothing holds the profile.

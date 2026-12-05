@@ -6,6 +6,7 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { dataDir } = require('../core/paths');
+const platform = require('../core/platform');
 
 /** The linked-account profile (real signed-in sessions) lives under <data>/linked. */
 function isLinkedDir(dir) {
@@ -14,10 +15,8 @@ function isLinkedDir(dir) {
   return a === b || a.startsWith(b + path.sep);
 }
 
-function channelOrder(pref) {
-  if (pref === 'chrome') return ['chrome', 'msedge'];
-  return ['msedge', 'chrome'];
-}
+/** Edge first on Windows, Chrome first on macOS, unless the setting names one. */
+function channelOrder(pref, os = process.platform) { return platform.channelOrder(pref, os); }
 
 const NOT_INSTALLED = /Executable doesn't exist|is not found|not installed|Chromium distribution|ENOENT/i;
 
@@ -76,9 +75,21 @@ function psWithEnv(script, env) {
   });
 }
 
-/** Process ids of msedge.exe / chrome.exe whose command line contains `fragment` (read-only CIM query). */
+/** Runs `ps` (macOS and Linux) and returns its output, or '' on error. */
+function psList() {
+  return new Promise((resolve) => {
+    execFile('ps', ['-axww', '-o', 'pid=,command='], { timeout: 30000, maxBuffer: 16 * 1024 * 1024 },
+      (err, stdout) => resolve(err ? '' : String(stdout)));
+  });
+}
+
+/**
+ * Process ids of Edge / Chrome processes whose command line contains `fragment` (read-only).
+ * Windows: a CIM query for msedge.exe / chrome.exe. macOS: `ps`.
+ */
 async function pidsByCommandLine(fragment) {
-  if (process.platform !== 'win32' || !fragment) return [];
+  if (!fragment) return [];
+  if (process.platform !== 'win32') return platform.parsePs(await psList(), fragment);
   const out = await psWithEnv(
     "$f=$env:CHAFF_FRAGMENT; Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' OR Name='chrome.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($f) } | ForEach-Object { $_.ProcessId }",
     { CHAFF_FRAGMENT: fragment },
@@ -86,10 +97,10 @@ async function pidsByCommandLine(fragment) {
   return out.split(/\r?\n/).map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n > 0);
 }
 
-/** Force-kill the browser processes that use one profile folder (process.kill, no wmic). */
+/** Force-kill the browser processes that use one profile folder (process.kill on every platform). */
 async function killByCommandLine(fragment) {
   for (const pid of await pidsByCommandLine(fragment)) {
-    try { process.kill(pid); } catch { /* already gone */ }
+    try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
   }
 }
 

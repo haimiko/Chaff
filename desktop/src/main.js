@@ -7,7 +7,7 @@ const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, powerMonitor, shel
 
 app.setName('Chaff');
 if (process.env.CHAFF_DATA_DIR) app.setPath('userData', path.resolve(process.env.CHAFF_DATA_DIR));
-app.setAppUserModelId('app.chaff.desktop');
+if (process.platform === 'win32') app.setAppUserModelId('app.chaff.desktop');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -27,6 +27,11 @@ if (!app.requestSingleInstanceLock()) {
   const analyze = require('./harness/analyze');
   const validation = require('./validation/probe');
   const linked = require('./linked');
+  const platform = require('./core/platform');
+  const IS_MAC = process.platform === 'darwin';
+  // macOS: no Dock icon while Chaff lives only in the menu bar.
+  const dockHide = () => { if (IS_MAC && app.dock) app.dock.hide(); };
+  const dockShow = () => { if (IS_MAC && app.dock) app.dock.show(); };
 
   const ISSUES_URL = 'https://github.com/fexare/myOpenFrankOS/issues';
   const UI = path.join(__dirname, 'ui');
@@ -267,7 +272,7 @@ if (!app.requestSingleInstanceLock()) {
       return { action: 'deny' };
     });
     win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) { e.preventDefault(); if (/^https?:\/\//i.test(url)) shell.openExternal(url); } });
-    win.on('close', (e) => { if (!quitting) { e.preventDefault(); win.hide(); } });
+    win.on('close', (e) => { if (!quitting) { e.preventDefault(); win.hide(); dockHide(); } });
     win.on('closed', () => { win = null; });
     win.once('ready-to-show', () => win.show());
     loadPage(page || 'index.html');
@@ -280,6 +285,7 @@ if (!app.requestSingleInstanceLock()) {
   }
 
   function showWindow(page) {
+    dockShow();
     if (!win) { createWindow(page); return; }
     if (page) loadPage(page);
     if (win.isMinimized()) win.restore();
@@ -291,8 +297,10 @@ if (!app.requestSingleInstanceLock()) {
   const icons = {};
   function trayIcon(name) {
     if (!icons[name]) {
-      const img = nativeImage.createFromPath(path.join(ASSETS, `tray-${name}.png`));
-      icons[name] = img.isEmpty() ? img : img.resize({ width: 16, height: 16, quality: 'best' });
+      // Windows: a coloured icon resized to 16 px. macOS: a template image (its @2x twin is loaded too).
+      const t = platform.trayImage(name);
+      const img = nativeImage.createFromPath(path.join(ASSETS, t.file));
+      if (t.template) { img.setTemplateImage(true); icons[name] = img; } else icons[name] = img.isEmpty() ? img : img.resize({ width: t.size, height: t.size, quality: 'best' });
     }
     return icons[name];
   }
@@ -341,7 +349,7 @@ if (!app.requestSingleInstanceLock()) {
         { label: 'Check for updates', click: () => updates.check(true) },
         { label: 'Report an issue', click: () => shell.openExternal(ISSUES_URL) },
         { type: 'separator' },
-        { label: 'Quit', accelerator: 'Ctrl+Q', click: () => { quitting = true; app.quit(); } },
+        { label: 'Quit', accelerator: 'CmdOrCtrl+Q', click: () => { quitting = true; app.quit(); } },
       ] },
       { role: 'editMenu' },
       { label: 'Window', submenu: [{ label: 'Open Chaff', click: () => showWindow() }, { type: 'separator' }, { role: 'minimize' }, { role: 'togglefullscreen' }, { role: 'reload' }] },
@@ -352,8 +360,9 @@ if (!app.requestSingleInstanceLock()) {
     const s = settingsStore.get();
     if (!app.isPackaged) return;
     // The portable build runs from a temporary unpack folder; point the login item at the .exe itself.
+    // macOS: a login item opened hidden (no arguments there). The setting keeps its old key name.
     const portable = process.env.PORTABLE_EXECUTABLE_FILE;
-    app.setLoginItemSettings({ openAtLogin: s.startWithWindows, args: ['--hidden'], ...(portable ? { path: portable } : {}) });
+    app.setLoginItemSettings(platform.loginItem(s.startWithWindows, { portable }));
   }
 
   // ---------- IPC ----------
@@ -433,7 +442,7 @@ if (!app.requestSingleInstanceLock()) {
       return { ...sv, count: sv.flaggedDomains.length };
     });
 
-    handle('settings:get', () => ({ ...settingsStore.get(), dataFolder: dataRoot(), isPackaged: app.isPackaged }));
+    handle('settings:get', () => ({ ...settingsStore.get(), dataFolder: dataRoot(), isPackaged: app.isPackaged, platform: process.platform, labels: platform.labels() }));
     handle('settings:set', (patch) => {
       const before = settingsStore.get();
       const s = settingsStore.set(patch || {});
@@ -509,6 +518,7 @@ if (!app.requestSingleInstanceLock()) {
   // ---------- lifecycle ----------
   app.on('second-instance', () => showWindow());
   app.on('window-all-closed', () => { /* keep running in the tray */ });
+  app.on('activate', () => showWindow()); // macOS: Dock icon clicked
   let quitWait = false;
   app.on('before-quit', (e) => {
     quitting = true;
@@ -535,7 +545,10 @@ if (!app.requestSingleInstanceLock()) {
     updates.start(() => pushState());
     validation.start({ isBusy: () => !!activity, run: (what) => runValidation(what), log: (l) => appendLine('validation/probe.log', l), getIdleSeconds: () => powerMonitor.getSystemIdleTime() });
     linked.start({ isBusy: () => (activity ? activity.kind : null), eligible: () => eligibleNow(), run: (p) => runLinked(p.id), getIdleSeconds: () => powerMonitor.getSystemIdleTime() });
-    if (!process.argv.includes('--hidden')) showWindow(firstRun ? 'settings.html?welcome=1' : 'index.html');
+    let atLogin = false;
+    if (IS_MAC) { try { atLogin = !!app.getLoginItemSettings().wasOpenedAtLogin; } catch { /* unknown */ } }
+    if (!platform.startHidden(process.argv, atLogin)) showWindow(firstRun ? 'settings.html?welcome=1' : 'index.html');
+    else dockHide();
   });
 
   module.exports = { stateSnapshot };

@@ -43,6 +43,7 @@ function encodePng(w, h, rgba) {
 // shapes: {kind:'circle', cx, cy, r, color} | {kind:'rrect', x, y, w, h, r, color} in unit coords (0..1)
 function inside(s, x, y) {
   if (s.kind === 'circle') return (x - s.cx) ** 2 + (y - s.cy) ** 2 <= s.r * s.r;
+  if (s.kind === 'ring') { const d = (x - s.cx) ** 2 + (y - s.cy) ** 2; return d <= s.r * s.r && d >= s.ri * s.ri; }
   const qx = Math.max(s.x + s.r - x, 0, x - (s.x + s.w - s.r));
   const qy = Math.max(s.y + s.r - y, 0, y - (s.y + s.h - s.r));
   return x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h && qx * qx + qy * qy <= s.r * s.r;
@@ -97,6 +98,18 @@ function trayIcon(size, dot) {
   return render(size, shapes);
 }
 
+// macOS menu bar: template images, black and alpha only (the system tints them for light and dark
+// menu bars), so the state is a shape instead of a colour: idle none, running a filled dot,
+// working a ring, paused two bars. 16 pt, with an @2x twin.
+const BLACK = [0, 0, 0];
+function trayTemplate(size, state) {
+  const shapes = flakes.slice(0, 6).map(([cx, cy, r]) => ({ kind: 'circle', cx, cy, r: r * 1.35, color: BLACK }));
+  if (state === 'running') shapes.push({ kind: 'circle', cx: 0.78, cy: 0.78, r: 0.2, color: BLACK });
+  if (state === 'working') shapes.push({ kind: 'ring', cx: 0.78, cy: 0.78, r: 0.21, ri: 0.11, color: BLACK });
+  if (state === 'paused') shapes.push({ kind: 'rrect', x: 0.62, y: 0.58, w: 0.11, h: 0.38, r: 0.03, color: BLACK }, { kind: 'rrect', x: 0.84, y: 0.58, w: 0.11, h: 0.38, r: 0.03, color: BLACK });
+  return render(size, shapes);
+}
+
 const dir = path.join(__dirname, '..', 'assets');
 fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, 'icon.png'), appIcon(512));
@@ -104,5 +117,8 @@ fs.writeFileSync(path.join(dir, 'icon-256.png'), appIcon(256));
 for (const [name, dot] of [['idle', null], ['running', [76, 201, 120]], ['working', [255, 176, 59]], ['paused', [230, 80, 70]]]) {
   fs.writeFileSync(path.join(dir, `tray-${name}.png`), trayIcon(32, dot));
   fs.writeFileSync(path.join(dir, `tray-${name}@2x.png`), trayIcon(64, dot));
+  const t = `tray${name === 'idle' ? '' : name[0].toUpperCase() + name.slice(1)}Template`;
+  fs.writeFileSync(path.join(dir, `${t}.png`), trayTemplate(16, name));
+  fs.writeFileSync(path.join(dir, `${t}@2x.png`), trayTemplate(32, name));
 }
 console.log('icons written to', dir);

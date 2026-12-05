@@ -2,7 +2,8 @@
 // Updates from the project's GitHub releases. Nothing is downloaded or installed unless the user
 // clicks: an automatic check (off by default, Settings > Updates) only tells the user a new
 // version exists; "Check for updates" in the menu always works. Installed copies only: the
-// portable exe cannot replace itself, so it is pointed to the releases page instead.
+// portable exe cannot replace itself, and macOS only installs updates into a code-signed app (the
+// Mac build is unsigned), so both are pointed to the releases page instead.
 const { app, dialog, shell, Notification } = require('electron');
 const settingsStore = require('./settings');
 const { appendLine } = require('./store');
@@ -20,6 +21,8 @@ let onChange = () => {};
 const log = (m) => appendLine('update.log', m);
 
 function isPortable() { return !!process.env.PORTABLE_EXECUTABLE_FILE; }
+/** Can this copy download and install an update itself? */
+function selfUpdates(platform = process.platform) { return !isPortable() && platform !== 'darwin'; }
 function setState(patch) { state = { ...state, ...patch }; onChange(state); }
 
 function getUpdater() {
@@ -47,8 +50,9 @@ function getUpdater() {
 
 /** Ask the user whether to download and install a version that is available. */
 async function offer(version) {
-  if (isPortable()) {
-    const r = await dialog.showMessageBox({ type: 'info', buttons: ['Open releases page', 'Later'], defaultId: 0, cancelId: 1, message: `Chaff ${version} is available.`, detail: 'The portable version cannot update itself. Download the new version from the releases page.' });
+  if (!selfUpdates()) {
+    const why = isPortable() ? 'The portable version cannot update itself.' : 'This Mac build is not code-signed, so it cannot update itself.';
+    const r = await dialog.showMessageBox({ type: 'info', buttons: ['Open releases page', 'Later'], defaultId: 0, cancelId: 1, message: `Chaff ${version} is available.`, detail: `${why} Download the new version from the releases page.` });
     if (r.response === 0) shell.openExternal(RELEASES_URL);
     return { ok: true, opened: r.response === 0 };
   }
@@ -59,7 +63,7 @@ async function offer(version) {
 
 async function download() {
   const u = getUpdater();
-  if (!u || state.status !== 'available') return { ok: false };
+  if (!u || state.status !== 'available' || !selfUpdates()) return { ok: false };
   setState({ status: 'downloading', percent: 0 });
   try { await u.downloadUpdate(); return { ok: true }; } catch (e) { setState({ status: 'error', error: e.message }); return { ok: false, error: e.message }; }
 }
@@ -79,7 +83,7 @@ async function check(manual) {
     if (newer) {
       if (manual) await offer(v);
       else if (Notification.isSupported()) {
-        const n = new Notification({ title: 'Chaff update available', body: `Version ${v} is available. Click to download and install.` });
+        const n = new Notification({ title: 'Chaff update available', body: `Version ${v} is available. ${selfUpdates() ? 'Click to download and install.' : 'Click to open the releases page.'}` });
         n.on('click', () => offer(v));
         n.show();
       }
@@ -103,7 +107,7 @@ function start(changed) {
   timer = setInterval(() => check(false), CHECK_EVERY_MS);
 }
 function stop() { clearTimeout(first); clearInterval(timer); first = null; timer = null; }
-function status() { return { ...state, current: app.getVersion(), portable: isPortable(), packaged: app.isPackaged, autoCheck: settingsStore.get().updates.autoCheck }; }
+function status() { return { ...state, current: app.getVersion(), portable: !selfUpdates(), packaged: app.isPackaged, autoCheck: settingsStore.get().updates.autoCheck }; }
 
 /** The UI's install button: only meaningful once a check found a newer version. */
 function offerFound() {
@@ -111,4 +115,4 @@ function offerFound() {
   return offer(state.version);
 }
 
-module.exports = { start, stop, check, download, offer: offerFound, status, RELEASES_URL };
+module.exports = { start, stop, check, download, offer: offerFound, status, selfUpdates, RELEASES_URL };
