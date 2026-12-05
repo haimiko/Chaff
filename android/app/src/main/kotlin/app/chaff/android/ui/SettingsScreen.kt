@@ -78,9 +78,10 @@ fun SettingsScreen(modifier: Modifier) {
                     SegmentedButton(
                         selected = st.intensity == it, onClick = { set { s -> s.copy(intensity = it) } },
                         shape = SegmentedButtonDefaults.itemShape(i, Intensity.entries.size),
-                    ) { Text("${it.name.lowercase().replaceFirstChar { c -> c.uppercase() }} · ${it.runsPerDay}/day", fontSize = 12.sp) }
+                    ) { Text(it.name.lowercase().replaceFirstChar { c -> c.uppercase() }, fontSize = 12.sp) }
                 }
             }
+            Hint("How far apart sessions are: ${gapLabel(app.chaff.engine.Scheduler.typicalGapMinutes(st))} on average, at random. There is no daily limit.")
             Toggle("Only during active hours", "${st.activeStartHour}:00 to ${st.activeEndHour}:00", st.activeHoursEnabled) {
                 set { s -> s.copy(activeHoursEnabled = it) }
             }

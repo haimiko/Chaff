@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -28,8 +27,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chaff.android.ChaffApp
 import app.chaff.android.NoiseService
-import app.chaff.engine.Ledger
 import app.chaff.engine.Planner
+import app.chaff.engine.Scheduler
 import app.chaff.engine.Progress
 import app.chaff.engine.RunKind
 
@@ -43,7 +42,6 @@ fun HomeScreen(modifier: Modifier, onWatch: () -> Unit, onPersonas: () -> Unit) 
     val today = engine.today()
     val personasOn = Planner.eligible(engine.catalog, s).size
     val streak = Progress.streak(s.stats.activityDates, today)
-    val day = s.stats.today.on(today)
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -88,7 +86,7 @@ fun HomeScreen(modifier: Modifier, onWatch: () -> Unit, onPersonas: () -> Unit) 
                         Text("Background mode", fontWeight = FontWeight.SemiBold)
                         Hint(
                             if (s.settings.backgroundEnabled) status.ifBlank { "Scheduling…" }
-                            else "Off. Turn on to run ${s.settings.intensity.runsPerDay} sessions a day at random times.",
+                            else "Off. Turn on to run sessions at random times, ${gapLabel(Scheduler.typicalGapMinutes(s.settings))}.",
                         )
                     }
                     Switch(
@@ -97,23 +95,17 @@ fun HomeScreen(modifier: Modifier, onWatch: () -> Unit, onPersonas: () -> Unit) 
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                val left = Ledger.manualRemaining(s, today)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Button(enabled = left > 0 && personasOn > 0, onClick = { NoiseService.send(ctx, NoiseService.ACTION_RUN_NOW) }) { Text("Run a session now") }
-                    Spacer(Modifier.width(12.dp))
-                    Hint("${plural(left, "manual session")} left today")
-                }
+                Button(enabled = personasOn > 0, onClick = { NoiseService.send(ctx, NoiseService.ACTION_RUN_NOW) }) { Text("Run a session now") }
             }
         }
 
-        Section("Today") {
-            StatRow(day.sessions.toString() to "sessions", day.pages.toString() to "pages", day.trackers.toString() to "tracker contacts")
-            Hint("All time: ${plural(s.stats.sessions, "session")}, ${plural(s.stats.pages, "page")}, ${s.stats.trackers} tracker contacts fed.")
+        Section("All time") {
+            StatRow(s.stats.sessions.toString() to "sessions", s.stats.pages.toString() to "pages", s.stats.trackers.toString() to "tracker contacts")
         }
 
         Section("Scramble") {
             val blocker = engine.scrambleBlocker()
-            Hint("Mixes two sites from every persona that is on into one shuffled run, each in its own profile. Each persona used costs one manual session.")
+            Hint("Mixes two sites from every persona that is on into one shuffled run, each in its own profile.")
             Button(enabled = blocker == null, onClick = { NoiseService.send(ctx, NoiseService.ACTION_SCRAMBLE) }) { Text("Scramble everything") }
             if (blocker != null && !live.running) Hint(blocker)
         }

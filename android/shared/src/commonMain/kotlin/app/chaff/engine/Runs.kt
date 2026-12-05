@@ -207,7 +207,7 @@ suspend fun ChaffEngine.runProbeCycle(
     }
 }
 
-/** A persona session for validation (level 2): a normal session, not charged to any daily budget. */
+/** A persona session for validation (level 2): a normal session. */
 suspend fun ChaffEngine.runForValidation(personaId: String, factory: BrowserFactory): SessionSummary {
     val p = catalog[personaId] ?: return SessionSummary(RunKind.PROBE, listOf(personaId), 0, 0, false, error = "Unknown persona")
     return runSolo(p, RunKind.PROBE, factory)

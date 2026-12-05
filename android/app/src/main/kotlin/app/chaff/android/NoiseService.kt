@@ -162,7 +162,7 @@ class NoiseService : Service() {
             engine.update { it.copy(nextSessionAt = next) }
         }
         if (now >= next) {
-            val blocked = Scheduler.blockedReason(engine.state.value, Device.conditions(this), engine.today(), engine.catalog)
+            val blocked = Scheduler.blockedReason(engine.state.value, Device.conditions(this), engine.catalog)
             if (blocked == null) {
                 engine.update { it.copy(nextSessionAt = 0) }
                 app.schedulerStatus.value = "Starting a session"
@@ -186,8 +186,7 @@ class NoiseService : Service() {
             arm(now + Scheduler.RECHECK_MS)
         } else {
             val t = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(next))
-            val st2 = engine.state.value
-            app.schedulerStatus.value = "Next session around $t (${st2.backgroundToday.on(engine.today()).count} of ${st2.settings.intensity.runsPerDay} today)"
+            app.schedulerStatus.value = "Next session around $t"
             arm(next)
         }
     }

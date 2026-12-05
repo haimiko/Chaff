@@ -112,7 +112,6 @@ class EngineTest {
         assertEquals(r.pages, s.stats.pages)
         assertEquals(1, s.stats.sessions)
         assertEquals(1, s.persona("p1").runs)
-        assertEquals(1, s.manualToday.count)
         // Every landing page and hop contacted 3 distinct tracker domains.
         assertTrue(s.stats.trackerDomains.keys.containsAll(listOf("doubleclick.net", "criteo.com", "facebook.com/tr")))
         // Unsafe links (cart, other host) are never followed; searches never click ads.
@@ -148,10 +147,7 @@ class EngineTest {
             "https://a.example/" to FakePage(fails = true),
             "https://b.example/" to FakePage(title = "Just a moment...", text = "Checking your browser"),
         )
-        repeat(3) {
-            e.update { it.copy(manualToday = DayCount()) }
-            e.runManual("p1") { FakeBrowser(pages) }
-        }
+        repeat(3) { e.runManual("p1") { FakeBrowser(pages) } }
         val live = e.liveSites("p1")
         assertFalse("https://a.example/" in live)
         assertFalse("https://b.example/" in live)
@@ -161,14 +157,16 @@ class EngineTest {
         assertEquals(0, e.state.value.stats.trackerDomains.size)
     }
 
-    @Test fun manualRunsAreLimitedAndLocked() = runTest {
+    @Test fun manualRunsHaveNoDailyLimit() = runTest {
         val e = engine()
         assertNotNull(e.manualBlocker("dormant")) // switched off
         assertNotNull(e.manualBlocker("nope"))
-        e.update { it.copy(manualToday = DayCount("2026-12-04", Ledger.MANUAL_SESSIONS_PER_DAY)) }
-        val r = e.runManual("p1") { error("must not open a browser") }
-        assertNotNull(r.error)
-        assertEquals(0, e.state.value.stats.sessions)
+        assertNotNull(e.runManual("dormant") { error("must not open a browser") }.error)
+        // Well past the old ten-a-day cap: every run starts.
+        repeat(12) { assertNull(e.runManual("p1") { FakeBrowser(emptyMap()) }.error) }
+        assertNull(e.manualBlocker("p1"))
+        assertEquals(12, e.state.value.persona("p1").runs)
+        assertEquals(12, e.state.value.stats.sessions)
     }
 
     @Test fun cancelStopsAfterCurrentPage() = runTest {
@@ -192,16 +190,17 @@ class EngineTest {
         assertEquals("A session is already running", second?.error)
     }
 
-    @Test fun backgroundRunsChargeTheBackgroundBudget() = runTest {
+    @Test fun backgroundRunsHaveNoDailyCeiling() = runTest {
         val e = engine()
-        val r = e.runBackground { FakeBrowser(emptyMap()) }
-        assertNull(r.error)
-        assertEquals(1, e.state.value.backgroundToday.count)
-        assertEquals(0, e.state.value.manualToday.count)
-        assertTrue(r.personaIds.single() in setOf("p1", "p2"))
+        repeat(15) {
+            val r = e.runBackground { FakeBrowser(emptyMap()) }
+            assertNull(r.error)
+            assertTrue(r.personaIds.single() in setOf("p1", "p2"))
+        }
+        assertEquals(15, e.state.value.stats.sessions)
     }
 
-    @Test fun scrambleUsesPersonasThatAreOnAndCostsOneSessionPerPersona() = runTest {
+    @Test fun scrambleUsesPersonasThatAreOnAndCountsOneSessionPerPersona() = runTest {
         val e = engine()
         assertNull(e.scrambleBlocker()) // available from the start
         val pagesBefore = e.state.value.stats.pages
@@ -209,7 +208,7 @@ class EngineTest {
         val r = e.runScramble { p -> opened.add(p.id); FakeBrowser(emptyMap()) }
         assertNull(r.error)
         assertEquals(setOf("p1", "p2"), r.personaIds.toSet()) // the switched-off persona is not used
-        assertEquals(2, e.state.value.manualToday.count)
+        assertEquals(2, e.state.value.stats.sessions)
         assertEquals(3, r.pages) // two p1 sites + p2's only site, no hops (no links)
         assertEquals(pagesBefore + 3, e.state.value.stats.pages)
         assertTrue(opened.size >= 2)
@@ -222,8 +221,7 @@ class EngineTest {
         assertEquals(Scheduler.NO_PERSONAS, e.runBackground { error("must not open a browser") }.error)
         assertEquals(Scheduler.NO_PERSONAS, e.runAnyNow { error("must not open a browser") }.error)
         assertNotNull(e.runManual("p1") { error("must not open a browser") }.error)
-        assertEquals(0, e.state.value.backgroundToday.count)
-        assertEquals(0, e.state.value.manualToday.count)
+        assertEquals(0, e.state.value.stats.sessions)
     }
 
     @Test fun discoveryAddsANewSiteWhenEnabled() = runTest {

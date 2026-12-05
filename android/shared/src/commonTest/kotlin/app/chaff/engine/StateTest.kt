@@ -46,6 +46,22 @@ class StateTest {
         assertEquals(listOf(testPersona), Planner.eligible(catalog, ChaffState()))
     }
 
+    @Test fun fileWithOldDailyCapFieldsLoads() {
+        // Saved before the daily caps were removed: per-day counters and today's stats are ignored.
+        val s = ChaffState.fromJson(
+            """{"version":2,"manualToday":{"day":"2026-12-04","count":10},"backgroundToday":{"day":"2026-12-04","count":5},
+               "settings":{"backgroundEnabled":true,"intensity":"HIGH"},
+               "stats":{"sessions":7,"pages":40,"trackers":90,"today":{"day":"2026-12-04","sessions":3,"pages":12,"trackers":20},"activityDates":["2026-12-04"]}}""",
+        )
+        assertTrue(s.settings.backgroundEnabled)
+        assertEquals(Intensity.HIGH, s.settings.intensity)
+        assertEquals(7, s.stats.sessions)
+        assertEquals(40, s.stats.pages)
+        assertEquals(90, s.stats.trackers)
+        assertEquals(listOf("2026-12-04"), s.stats.activityDates)
+        assertTrue("manualToday" !in s.toJson() && "backgroundToday" !in s.toJson())
+    }
+
     @Test fun resetStatsClearsScansToo() {
         val s = ChaffState(flaggedDomains = mapOf("a" to "b"), stats = Stats(pages = 3, priceChecks = 2))
         val r = Ledger.resetStats(s)

@@ -3,8 +3,12 @@ package app.chaff.engine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+/**
+ * How densely background sessions are spaced: the active day divided by [pace] gives the typical
+ * gap between sessions (Medium over a 16-hour day: about every 3 hours). A pace, not a limit.
+ */
 @Serializable
-enum class Intensity(val runsPerDay: Int) { LOW(2), MEDIUM(5), HIGH(10) }
+enum class Intensity(val pace: Int) { LOW(2), MEDIUM(5), HIGH(10) }
 
 @Serializable
 enum class PersonaWeight(val value: Double) { OFF(0.0), LOW(1.0), NORMAL(2.0), HIGH(4.0) }
@@ -64,16 +68,10 @@ data class DayCount(val day: String = "", val count: Int = 0) {
 }
 
 @Serializable
-data class DayStats(val day: String = "", val sessions: Int = 0, val pages: Int = 0, val trackers: Int = 0) {
-    fun on(today: String): DayStats = if (day == today) this else DayStats(today)
-}
-
-@Serializable
 data class Stats(
     val sessions: Int = 0,
     val pages: Int = 0,
     val trackers: Int = 0,
-    val today: DayStats = DayStats(),
     /** Local dates (YYYY-MM-DD) on which at least one page was visited. */
     val activityDates: List<String> = emptyList(),
     /** Tracker domain -> number of pages on which it was contacted. */
@@ -127,8 +125,6 @@ data class ChaffState(
     val settings: Settings = Settings(),
     val personas: Map<String, PersonaData> = emptyMap(),
     val stats: Stats = Stats(),
-    val manualToday: DayCount = DayCount(),
-    val backgroundToday: DayCount = DayCount(),
     val log: List<LogEntry> = emptyList(),
     val nextSessionAt: Long = 0,
     /** Recent price checks, newest last (at most 100). */

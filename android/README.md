@@ -84,8 +84,10 @@ safe same-site links. Breaks of 10–30 s between steps. Every request the WebVi
 list. A typical session takes 3–5 minutes and visits 13–17 pages.
 
 **Background mode.** While on, a foreground service keeps a persistent notification (status, Run
-now, Pause/Resume, Stop while running). Sessions are spread over the day (Low 2 / Medium 5 /
-High 10 per day, ±50% jitter) and only start when the chosen conditions hold: Wi-Fi only (default
+now, Pause/Resume, Stop while running). Sessions are spaced out at random: the intensity sets the
+typical gap (over a 16-hour day, Low about every 8 h, Medium about every 3 h, High about every
+1.5 h; each gap varies ±50%, never under 5 minutes). Only one session runs at a time and there is
+no daily limit, for background or manual sessions. Sessions only start when the chosen conditions hold: Wi-Fi only (default
 on), charging only, active hours, or "phone not in use" (screen off; a scheduled session stops when
 the screen comes on). Wake-ups use an in-process timer plus an inexact `setAndAllowWhileIdle`
 alarm; during Doze, Android may hold sessions back, and Settings says so and links to the battery

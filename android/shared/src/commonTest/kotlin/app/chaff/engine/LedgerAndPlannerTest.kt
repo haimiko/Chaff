@@ -70,28 +70,20 @@ class LedgerTest {
         assertEquals(1, s.stats.trackerDomains["doubleclick.net"])
         assertEquals(1, s.stats.trackerCategories["session_replay"])
         assertEquals(listOf("2026-12-04"), s.stats.activityDates)
-        assertEquals(DayStats("2026-12-04", 0, 2, 2), s.stats.today)
         assertEquals(2, s.persona("p1").pages)
-        // A new day resets today's numbers only.
+        // A new day only adds to the activity dates (for the streak); totals keep adding up.
         s = Ledger.recordPage(s, "p1", emptyList(), "2026-12-05")
-        assertEquals(DayStats("2026-12-05", 0, 1, 0), s.stats.today)
+        assertEquals(listOf("2026-12-04", "2026-12-05"), s.stats.activityDates)
         assertEquals(3, s.stats.pages)
     }
 
     @Test fun runsOnlyCountWithPages() {
-        var s = Ledger.recordRun(ChaffState(), "p1", 0, 1, "2026-12-04")
+        var s = Ledger.recordRun(ChaffState(), "p1", 0, 1)
         assertEquals(0, s.stats.sessions)
-        s = Ledger.recordRun(s, "p1", 3, 5, "2026-12-04")
+        s = Ledger.recordRun(s, "p1", 3, 5)
         assertEquals(1, s.stats.sessions)
         assertEquals(1, s.persona("p1").runs)
         assertEquals(5, s.persona("p1").lastRunAt)
-    }
-
-    @Test fun manualBudgetResetsDaily() {
-        var s = ChaffState()
-        repeat(10) { s = Ledger.chargeManual(s, "2026-12-04") }
-        assertEquals(0, Ledger.manualRemaining(s, "2026-12-04"))
-        assertEquals(10, Ledger.manualRemaining(s, "2026-12-05"))
     }
 
     @Test fun logIsBounded() {
@@ -163,20 +155,17 @@ class PlannerTest {
     @Test fun schedulerGates() {
         val ok = Conditions(localHour = 12, onWifi = true, charging = false, idle = false)
         val on = ChaffState(settings = Settings(backgroundEnabled = true))
-        assertEquals("Background mode is off", Scheduler.blockedReason(ChaffState(), ok, "d"))
-        assertNull(Scheduler.blockedReason(on, ok, "d", catalog))
+        assertEquals("Background mode is off", Scheduler.blockedReason(ChaffState(), ok))
+        assertNull(Scheduler.blockedReason(on, ok, catalog))
         val allOff = on.copy(settings = on.settings.copy(personaWeights = mapOf("p1" to PersonaWeight.OFF, "p3" to PersonaWeight.OFF)))
-        assertEquals(Scheduler.NO_PERSONAS, Scheduler.blockedReason(allOff, ok, "d", catalog))
-        assertNull(Scheduler.blockedReason(on, ok, "d"))
-        assertEquals("Waiting for Wi-Fi", Scheduler.blockedReason(on, ok.copy(onWifi = false), "d"))
-        assertNull(Scheduler.blockedReason(on.copy(settings = on.settings.copy(wifiOnly = false)), ok.copy(onWifi = false), "d"))
-        assertEquals("Waiting for the charger", Scheduler.blockedReason(on.copy(settings = on.settings.copy(chargingOnly = true)), ok, "d"))
-        assertNotNull(Scheduler.blockedReason(on.copy(settings = on.settings.copy(onlyWhenIdle = true)), ok, "d"))
+        assertEquals(Scheduler.NO_PERSONAS, Scheduler.blockedReason(allOff, ok, catalog))
+        assertNull(Scheduler.blockedReason(on, ok))
+        assertEquals("Waiting for Wi-Fi", Scheduler.blockedReason(on, ok.copy(onWifi = false)))
+        assertNull(Scheduler.blockedReason(on.copy(settings = on.settings.copy(wifiOnly = false)), ok.copy(onWifi = false)))
+        assertEquals("Waiting for the charger", Scheduler.blockedReason(on.copy(settings = on.settings.copy(chargingOnly = true)), ok))
+        assertNotNull(Scheduler.blockedReason(on.copy(settings = on.settings.copy(onlyWhenIdle = true)), ok))
         val hours = on.copy(settings = on.settings.copy(activeHoursEnabled = true, activeStartHour = 9, activeEndHour = 17))
-        assertNotNull(Scheduler.blockedReason(hours, ok.copy(localHour = 20), "d"))
-        val full = on.copy(backgroundToday = DayCount("d", 5))
-        assertEquals("Done for today (5 sessions)", Scheduler.blockedReason(full, ok, "d"))
-        assertNull(Scheduler.blockedReason(full, ok, "next-day"))
+        assertNotNull(Scheduler.blockedReason(hours, ok.copy(localHour = 20)))
     }
 
     @Test fun activeHoursWrap() {
@@ -190,6 +179,7 @@ class PlannerTest {
     @Test fun delaysSpreadSessionsOverTheDay() {
         val rng = Random(9)
         val st = Settings(intensity = Intensity.MEDIUM) // 16h / 5 = 192 min, jitter 96..288
+        assertEquals(192.0, Scheduler.typicalGapMinutes(st))
         repeat(200) {
             val m = Scheduler.nextDelayMs(st, rng) / 60_000.0
             assertTrue(m in 96.0..288.0, "$m")

@@ -7,7 +7,6 @@ package app.chaff.engine
 object Ledger {
     const val STRIKES_TO_REMOVE = 3
     const val MAX_SITES = 50
-    const val MANUAL_SESSIONS_PER_DAY = 10
     const val LOG_LIMIT = 300
     const val REMOVED_BEFORE_ADD_PROMPT = 2
 
@@ -75,11 +74,9 @@ object Ledger {
             domains[t.domain] = (domains[t.domain] ?: 0) + 1
             cats[t.category] = (cats[t.category] ?: 0) + 1
         }
-        val day = st.today.on(today)
         val stats = st.copy(
             pages = st.pages + 1,
             trackers = st.trackers + distinct.size,
-            today = day.copy(pages = day.pages + 1, trackers = day.trackers + distinct.size),
             activityDates = if (today in st.activityDates) st.activityDates else (st.activityDates + today).takeLast(400),
             trackerDomains = domains,
             trackerCategories = cats,
@@ -90,33 +87,19 @@ object Ledger {
     }
 
     /** Called once per persona per session. Only sessions that visited something count as a run. */
-    fun recordRun(s: ChaffState, personaId: String, pagesVisited: Int, now: Long, today: String): ChaffState {
+    fun recordRun(s: ChaffState, personaId: String, pagesVisited: Int, now: Long): ChaffState {
         if (pagesVisited <= 0) return s
-        val day = s.stats.today.on(today)
-        return s.copy(stats = s.stats.copy(sessions = s.stats.sessions + 1, today = day.copy(sessions = day.sessions + 1)))
+        return s.copy(stats = s.stats.copy(sessions = s.stats.sessions + 1))
             .withPersona(personaId) { it.copy(runs = it.runs + 1, lastRunAt = now) }
     }
 
     fun log(s: ChaffState, now: Long, text: String): ChaffState =
         s.copy(log = (s.log + LogEntry(now, text)).takeLast(LOG_LIMIT))
 
-    fun manualRemaining(s: ChaffState, today: String): Int =
-        (MANUAL_SESSIONS_PER_DAY - s.manualToday.on(today).count).coerceAtLeast(0)
-
-    fun chargeManual(s: ChaffState, today: String): ChaffState {
-        val d = s.manualToday.on(today)
-        return s.copy(manualToday = d.copy(count = d.count + 1))
-    }
-
-    fun chargeBackground(s: ChaffState, today: String): ChaffState {
-        val d = s.backgroundToday.on(today)
-        return s.copy(backgroundToday = d.copy(count = d.count + 1))
-    }
-
     fun resetStats(s: ChaffState): ChaffState = s.copy(
         stats = Stats(),
         personas = s.personas.mapValues { (_, d) -> d.copy(runs = 0, pages = 0, trackers = 0, lastRunAt = 0) },
-        manualToday = DayCount(), backgroundToday = DayCount(), log = emptyList(),
+        log = emptyList(),
         priceChecks = emptyList(), flaggedDomains = emptyMap(), reach = TrackerReach(),
     )
 }

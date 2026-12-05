@@ -14,11 +14,11 @@ purpose, changed for Android or on purpose (reason given); **Left out** = delibe
 | Tracker capture | Done | Every page counted (landing and followed links), from every WebView request, deduplicated per page. A tracker is credited only if a request to it connected. Refused or unresolvable ones (a DNS ad blocker, a firewall) are counted as blocked, and Activity and Validation show how much the network blocks. |
 | Searches | Done | Real searches, 1–2 per session on DuckDuckGo HTML or Bing; an organic result is then opened (ads, search/social platforms and tracker domains skipped). |
 | Synthetic referrers | Left out | Deceptive. Only real referrers (previous page / results page) are sent. |
-| Background mode | Adapted | Android has no OS idle time: sessions are spread over the day (2/5/10 per day, ±50% jitter) and gated by Wi-Fi / charging / active hours / screen off. Foreground service with a persistent notification plus an inexact alarm; honest about Doze. |
+| Background mode | Adapted | Android has no OS idle time: sessions are spaced at random (Low/Medium/High set the typical gap, about 8 h / 3 h / 1.5 h over a 16-hour day, ±50% jitter), with no daily ceiling, and gated by Wi-Fi / charging / active hours / screen off. Foreground service with a persistent notification plus an inexact alarm; honest about Doze. |
 | Background runs only chosen personas and credits only visited pages | Done | Picks only personas that are switched on; stats count pages actually visited. With every persona off, no session starts. |
 | Background sessions can be stopped | Done | Stop from the notification or the app; with "not in use" on, a session stops when the screen comes on. |
 | Persona and site weighting | Done | An on/off switch and an Off/Low/Normal/High weight per persona ("on" is any weight but Off), nudged toward personas that have run less; sites with strikes are tried less. |
-| Manual run with a daily budget | Done | 10 manual sessions a day, 10–30 s gaps; the budget resets on the local date. |
+| Manual run | Done | Run any persona that is on, or a random one, whenever no other session is running; 10–30 s gaps between steps. No daily limit (removed at the owner's request; older saved counters are ignored). |
 | Safe-link rules | Done | Same-site http(s) only; skips nofollow/sponsored/ugc, ads, accounts, carts, logout/password/subscribe/donate paths, downloads and click-ID links. |
 | Scramble | Done | Two sites from every persona that is on, shuffled, each in its own profile. |
 | Site health | Done | A challenge page or HTTP ≥ 400 is a strike; 3 strikes remove a site; failures on followed links do not count against the landing site. |
@@ -65,7 +65,7 @@ purpose, changed for Android or on purpose (reason given); **Left out** = delibe
 | Auto-update | Left out | App stores / sideloading; no update server. |
 | Settings | Done | Background on/off, intensity, active hours, Wi-Fi only, charging only, not in use, resume after restart, search engine, discovery, validation probe, clear noise profiles, reset stats, battery-optimisation shortcut, report an issue. |
 | Saved state | Done | One JSON state file in private storage, written atomically (temp file + rename). |
-| Screens | Done | Home (status, streak, today, Scramble, how many personas are on, recent log), Personas, Activity (totals, per persona, trackers, categories, log), Tools (price check, validation, linked accounts), Settings (with privacy text). |
+| Screens | Done | Home (status, streak, all-time totals, Scramble, how many personas are on, recent log), Personas, Activity (totals, per persona, trackers, categories, log), Tools (price check, validation, linked accounts), Settings (with privacy text). |
 
 ## Validation (VALIDATION.md)
 

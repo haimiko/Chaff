@@ -100,3 +100,9 @@ fun NetworkReachSection(reach: app.chaff.engine.TrackerReach, always: Boolean) {
         }
     }
 }
+
+/** "about every 3 h" / "about every 45 min" for a gap in minutes. */
+fun gapLabel(minutes: Double): String {
+    val m = minutes.toInt().coerceAtLeast(1)
+    return if (m < 90) "about every $m min" else "about every ${(m + 30) / 60} h"
+}

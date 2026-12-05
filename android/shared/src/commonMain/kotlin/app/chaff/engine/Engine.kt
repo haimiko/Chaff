@@ -107,8 +107,6 @@ class ChaffEngine(
         return when {
             isRunning -> "A session is already running"
             !s.settings.isOn(p) -> "${p.name} is switched off"
-            Ledger.manualRemaining(s, today()) <= 0 ->
-                "Daily limit (${Ledger.MANUAL_SESSIONS_PER_DAY} manual sessions) reached; try again tomorrow"
             else -> null
         }
     }
@@ -117,7 +115,6 @@ class ChaffEngine(
         val s = _state.value
         return when {
             isRunning -> "A session is already running"
-            Ledger.manualRemaining(s, today()) <= 0 -> "No manual sessions left today"
             Planner.eligible(catalog, s).isEmpty() -> Scheduler.NO_PERSONAS
             else -> null
         }
@@ -137,24 +134,21 @@ class ChaffEngine(
 
     // ---- runs ----------------------------------------------------------------------------------
 
-    /** "Run this persona" from the UI or notification. Charges one of the daily manual sessions. */
+    /** "Run this persona" from the UI or notification. */
     suspend fun runManual(personaId: String, factory: BrowserFactory): SessionSummary {
         manualBlocker(personaId)?.let { return SessionSummary(RunKind.MANUAL, listOf(personaId), 0, 0, false, error = it) }
-        val p = catalog[personaId]!!
-        update { Ledger.chargeManual(it, today()) }
-        return runSolo(p, RunKind.MANUAL, factory)
+        return runSolo(catalog[personaId]!!, RunKind.MANUAL, factory)
     }
 
-    /** A scheduled session: a weighted-random persona that is switched on. Counts against the daily background budget. */
+    /** A scheduled session: a weighted-random persona that is switched on. The platform spaces these out; there is no daily ceiling. */
     suspend fun runBackground(factory: BrowserFactory): SessionSummary {
         if (isRunning) return SessionSummary(RunKind.BACKGROUND, emptyList(), 0, 0, false, error = "A session is already running")
         val p = Planner.pickPersona(catalog, _state.value, rng)
             ?: return SessionSummary(RunKind.BACKGROUND, emptyList(), 0, 0, false, error = Scheduler.NO_PERSONAS)
-        update { Ledger.chargeBackground(it, today()) }
         return runSolo(p, RunKind.BACKGROUND, factory)
     }
 
-    /** "Run now" from the notification: a background-style pick, charged as a manual session. */
+    /** "Run now" from the notification: a background-style pick, run as a manual session. */
     suspend fun runAnyNow(factory: BrowserFactory): SessionSummary {
         val p = Planner.pickPersona(catalog, _state.value, rng)
             ?: return SessionSummary(RunKind.MANUAL, emptyList(), 0, 0, false, error = Scheduler.NO_PERSONAS)
@@ -185,12 +179,12 @@ class ChaffEngine(
             } finally {
                 runCatching { browser.close() }
             }
-            update { Ledger.recordRun(it, p.id, run.pages, platform.now(), today()) }
+            update { Ledger.recordRun(it, p.id, run.pages, platform.now()) }
             log("${p.name}: ${if (run.cancelled) "stopped" else "done"}, ${run.pages} pages, ${run.trackers} tracker contacts")
             onDone(run)
             return SessionSummary(kind, listOf(p.id), run.pages, run.trackers, run.cancelled, run.removed, run.discovered, trackerDomains = run.trackerDomains.toList())
         } catch (e: CancellationException) {
-            update { Ledger.recordRun(it, p.id, run.pages, platform.now(), today()) }
+            update { Ledger.recordRun(it, p.id, run.pages, platform.now()) }
             log("${p.name}: interrupted after ${run.pages} pages")
             throw e
         } catch (e: Throwable) {
@@ -204,7 +198,7 @@ class ChaffEngine(
 
     /**
      * Scramble: two sites from every persona that is switched on, shuffled into one run, each page in its
-     * persona's own browser profile. Each persona touched costs one of the daily manual sessions.
+     * persona's own browser profile. Each persona touched counts as one session in the stats.
      */
     suspend fun runScramble(factory: BrowserFactory): SessionSummary {
         scrambleBlocker()?.let { return SessionSummary(RunKind.SCRAMBLE, emptyList(), 0, 0, false, error = it) }
@@ -223,14 +217,7 @@ class ChaffEngine(
             for ((i, entry) in queue.withIndex()) {
                 val (p, url) = entry
                 if (cancelRequested) { run.cancelled = true; break }
-                if (p.id !in touched) {
-                    if (Ledger.manualRemaining(_state.value, today()) <= 0) {
-                        log("Scramble: daily session limit reached, stopping")
-                        break
-                    }
-                    update { Ledger.chargeManual(it, today()) }
-                    touched[p.id] = 0
-                }
+                if (p.id !in touched) touched[p.id] = 0
                 if (browserFor != p.id) {
                     browser?.let { runCatching { it.close() } }
                     browser = factory(p)
@@ -243,7 +230,7 @@ class ChaffEngine(
                 if (i < queue.lastIndex && !cancelRequested) pause(pacing.gapMinMs, pacing.gapMaxMs, "Switching persona")
             }
             if (cancelRequested) run.cancelled = true
-            for ((id, pages) in touched) update { Ledger.recordRun(it, id, pages, platform.now(), today()) }
+            for ((id, pages) in touched) update { Ledger.recordRun(it, id, pages, platform.now()) }
             log("Scramble: ${if (run.cancelled) "stopped" else "done"}, ${run.pages} pages across ${touched.size} personas")
             return SessionSummary(RunKind.SCRAMBLE, touched.keys.toList(), run.pages, run.trackers, run.cancelled, run.removed)
         } finally {

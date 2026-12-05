@@ -81,12 +81,11 @@ data class Conditions(
 
 object Scheduler {
     /** Why a background session may not start now, or null when it may. With [catalog], also needs a persona switched on. */
-    fun blockedReason(s: ChaffState, c: Conditions, today: String, catalog: Catalog? = null): String? {
+    fun blockedReason(s: ChaffState, c: Conditions, catalog: Catalog? = null): String? {
         val st = s.settings
         return when {
             !st.backgroundEnabled -> "Background mode is off"
             catalog != null && Planner.eligible(catalog, s).isEmpty() -> NO_PERSONAS
-            s.backgroundToday.on(today).count >= st.intensity.runsPerDay -> "Done for today (${st.intensity.runsPerDay} sessions)"
             !c.online -> "Waiting for a connection"
             st.wifiOnly && !c.onWifi -> "Waiting for Wi-Fi"
             st.chargingOnly && !c.charging -> "Waiting for the charger"
@@ -110,13 +109,15 @@ object Scheduler {
         else -> 24 - st.activeStartHour + st.activeEndHour
     }
 
+    /** The typical gap between background sessions, in minutes: the active day divided by the intensity's pace. */
+    fun typicalGapMinutes(st: Settings): Double = activeHoursPerDay(st) * 60.0 / st.intensity.pace
+
     /**
-     * Random wait before the next background session: the active day spread over the day's
-     * session budget, with +/-50% jitter, never under 5 minutes.
+     * Random wait before the next background session: the typical gap with +/-50% jitter, never
+     * under 5 minutes. This spacing is the only throttle; there is no daily ceiling.
      */
     fun nextDelayMs(st: Settings, rng: Random): Long {
-        val gapMin = activeHoursPerDay(st) * 60.0 / st.intensity.runsPerDay
-        val minutes = (gapMin * (0.5 + rng.nextDouble())).coerceAtLeast(5.0)
+        val minutes = (typicalGapMinutes(st) * (0.5 + rng.nextDouble())).coerceAtLeast(5.0)
         return (minutes * 60_000).toLong()
     }
 
