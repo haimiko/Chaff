@@ -68,7 +68,7 @@ function seededDomains(id) {
 function summarize(state = loadState()) {
   const study = state.study;
   if (!study) return { active: false, verdict: 'not started', personas: [], cycles: 0, days: 0 };
-  const days = new Set(state.cycles.map((c) => c.at.slice(0, 10))).size;
+  const days = new Set(state.cycles.map((c) => dayKey(new Date(c.at)))).size;
   const allControl = state.cycles.flatMap((c) => (c.profiles.control ? c.profiles.control.ads : []));
   const personas = study.personas.map((id) => {
     const interests = ads.personaInterests(id);
@@ -100,7 +100,7 @@ function writeReport(state) {
   const sum = summarize(state);
   if (!sum.active) return null;
   const dir = dataDir('validation');
-  const end = state.cycles.length ? state.cycles[state.cycles.length - 1].at.slice(0, 10) : sum.startDay;
+  const end = state.cycles.length ? dayKey(new Date(state.cycles[state.cycles.length - 1].at)) : sum.startDay;
   const prefix = `level3-${PLATFORM}-${sum.startDay}-`;
   for (const f of fs.readdirSync(dir)) if (f.startsWith(prefix) && f.endsWith('.json')) { try { fs.unlinkSync(path.join(dir, f)); } catch { /* ignore */ } }
   const file = path.join(dir, `${prefix}${end}.json`);
@@ -151,17 +151,26 @@ async function samplePage(page, url, cancel) {
   }
 }
 
+/** After a failed load the tab can stay stuck (later navigations get interrupted): swap it for a new one. */
+async function freshTab(ctx, page) {
+  const next = await ctx.newPage();
+  await page.close().catch(() => {});
+  return next;
+}
+
 async function probeProfile(dir, settings, { log, cancel, tick }) {
   const out = { pages: 0, adFrames: 0, ads: [] };
   let ctx;
   try {
     ctx = await launchPersistent(dir, { headless: !settings.showBrowser, browser: settings.browser });
-    const page = ctx.pages()[0] || await ctx.newPage();
+    let page = ctx.pages()[0] || await ctx.newPage();
     for (const p of probePages.pages) {
       if (cancel.requested) break;
       const r = await samplePage(page, p.url, cancel);
-      if (r.error) log(`    ${p.url}: ${r.error}`);
-      else { out.pages++; out.adFrames += r.adFrames; out.ads.push(...r.ads); }
+      if (r.error) {
+        log(`    ${p.url}: ${r.error}`);
+        page = await freshTab(ctx, page);
+      } else { out.pages++; out.adFrames += r.adFrames; out.ads.push(...r.ads); }
       tick();
     }
   } finally {
@@ -175,7 +184,7 @@ async function seedPersona(id, settings, { log, cancel, tick }) {
   let ctx;
   try {
     ctx = await launchPersistent(dataDir('profiles', id), { headless: !settings.showBrowser, browser: settings.browser });
-    const page = ctx.pages()[0] || await ctx.newPage();
+    let page = ctx.pages()[0] || await ctx.newPage();
     for (const url of retailerSeeds.seeds[id] || []) {
       if (cancel.requested) break;
       try {
@@ -189,6 +198,7 @@ async function seedPersona(id, settings, { log, cancel, tick }) {
         const msg = String(e.message || e).split('\n')[0].slice(0, 100);
         results.push({ url, ok: false, error: msg });
         log(`    ${url}: ${msg}`);
+        page = await freshTab(ctx, page);
       }
       tick();
     }

@@ -1,14 +1,38 @@
 {
-  "version": 1,
+  "version": 2,
   "note": "Chaff's validation probe pages: public news, weather and recipe pages that carry display ads. Level 3 loads them in the noise and control profiles to sample ads; level 4 gives the same list to the user to sample by hand. Ads are only looked at, never clicked.",
   "pages": [
-    { "url": "https://www.usatoday.com/", "kind": "news" },
-    { "url": "https://www.nbcnews.com/", "kind": "news" },
-    { "url": "https://www.cbsnews.com/", "kind": "news" },
-    { "url": "https://weather.com/", "kind": "weather" },
-    { "url": "https://www.simplyrecipes.com/", "kind": "recipes" },
-    { "url": "https://www.thekitchn.com/", "kind": "recipes" },
-    { "url": "https://www.delish.com/", "kind": "recipes" },
-    { "url": "https://www.food.com/", "kind": "recipes" }
+    {
+      "url": "https://www.usatoday.com/",
+      "kind": "news"
+    },
+    {
+      "url": "https://www.nbcnews.com/",
+      "kind": "news"
+    },
+    {
+      "url": "https://www.cbsnews.com/",
+      "kind": "news"
+    },
+    {
+      "url": "https://weather.com/",
+      "kind": "weather"
+    },
+    {
+      "url": "https://www.tasteofhome.com/",
+      "kind": "recipes"
+    },
+    {
+      "url": "https://www.bonappetit.com/",
+      "kind": "recipes"
+    },
+    {
+      "url": "https://www.delish.com/",
+      "kind": "recipes"
+    },
+    {
+      "url": "https://www.food.com/",
+      "kind": "recipes"
+    }
   ]
 }

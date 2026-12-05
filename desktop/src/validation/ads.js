@@ -24,6 +24,9 @@ function isAdHost(host) {
   return !!c && (c.category === 'advertising' || c.category === 'ad_exchange');
 }
 
+/** Any classified tracker (ad server, broker, analytics): a hop on the way, never the advertiser. */
+function isTrackerHost(host) { return !!classifyHost(String(host || '').toLowerCase()); }
+
 /**
  * The advertiser's landing URL, from the click URL's parameters (nested redirects unwrapped).
  * Returns null when the destination is not in the URL; it is then never fetched.
@@ -31,7 +34,7 @@ function isAdHost(host) {
 function destinationOf(href, depth = 0) {
   let u;
   try { u = new URL(href); } catch { return null; }
-  if (depth > 0 && !isAdClickUrl(u.href) && !isAdHost(u.hostname)) return u.href;
+  if (depth > 0 && !isAdClickUrl(u.href) && !isTrackerHost(u.hostname)) return u.href;
   if (depth > 4) return null;
   for (const k of DEST_PARAMS) {
     const v = u.searchParams.get(k);
@@ -62,10 +65,12 @@ function adsFromLinks(links) {
     const clickUrl = isAdClickUrl(target.href);
     if (!clickUrl && !inAdFrame) continue;
     let dest = clickUrl ? destinationOf(target.href) : null;
-    if (!dest && !clickUrl && inAdFrame && !isAdHost(target.hostname)) dest = target.href;
+    if (!dest && !clickUrl && inAdFrame && !isTrackerHost(target.hostname)) dest = target.href;
     let domain = null;
     if (dest) { try { domain = siteOf(new URL(dest).hostname); } catch { domain = null; } }
     if (!domain) domain = displayDomain(l.text);
+    if (domain && isTrackerHost(domain)) domain = displayDomain(l.text);
+    if (domain && isTrackerHost(domain)) domain = null;
     if (domain && siteOf(domain) === siteOf(l.pageHost)) continue; // the site advertising itself
     const network = siteOf(clickUrl ? target.hostname : l.frameHost);
     const key = `${l.frameId || ''}|${domain || target.href.slice(0, 120)}`;

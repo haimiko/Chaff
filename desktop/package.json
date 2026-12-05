@@ -14,6 +14,7 @@
     "test:app": "node scripts/app-check.js",
     "smoke": "node scripts/smoke.js",
     "validate:live": "node validation/level2.js",
+    "validate:l3-dry": "node scripts/level3-dry-run.js",
     "dist": "electron-builder --win nsis portable --x64 --publish never"
   },
   "dependencies": {
@@ -35,7 +36,8 @@
     "files": [
       "src/**/*",
       "assets/**/*",
-      "package.json"
+      "package.json",
+      "!**/*.map"
     ],
     "asarUnpack": [
       "node_modules/playwright-core/**"

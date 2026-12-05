@@ -54,9 +54,11 @@ for late requests, posting resource URLs back to the app. Both counters feed the
 - Seeding: each day, selected personas visit specific product pages on retailers known to retarget
   (configured list per persona, e.g. a woodworking-tools retailer for the woodworker).
 - Probing: twice a day, both profiles load the same fixed set of ad-carrying probe pages (news and
-  recipe sites). For every ad slot, record the creative's landing domain (follow the click-through
-  URL's redirects with HEAD/GET only, never clicking the ad in the page) and the advertiser
-  category, mapped through a small domain→interest table.
+  recipe sites). For every ad slot, record the creative's landing domain and the advertiser
+  category, mapped through a small domain→interest table. Never request an ad's click-through
+  URL, not even with HEAD: that registers a click and bills the advertiser. Read the landing
+  domain from the click URL's own parameters or the display domain shown in the ad. Trackers on
+  the click path are hops, never the advertiser.
 - Pass after 3–7 days: ads from seeded retailers or persona interests appear in the noise profile
   significantly more often than in control (report counts per persona, and a two-proportion test).
 - Output: `validation/level3-<platform>-<start>-<end>.json` plus a readable summary in the app's

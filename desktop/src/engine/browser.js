@@ -35,6 +35,8 @@ async function launchPersistent(userDataDir, opts = {}) {
       const ctx = await chromium.launchPersistentContext(userDataDir, { ...launchOpts, channel });
       ctx.chaffChannel = channel;
       ctx.chaffDir = userDataDir;
+      // Writing a HAR happens on close and can take a while on a busy session.
+      if (opts.recordHar) ctx.chaffCloseTimeout = 180000;
       return ctx;
     } catch (e) {
       last = e;
@@ -73,6 +75,7 @@ async function killByCommandLine(fragment) {
 /** Close a context, force-killing its processes if it hangs. */
 async function closeContext(ctx, timeoutMs = 20000) {
   if (!ctx) return;
+  if (ctx.chaffCloseTimeout) timeoutMs = Math.max(timeoutMs, ctx.chaffCloseTimeout);
   let timer;
   const timedOut = await Promise.race([
     ctx.close().then(() => false, () => false),

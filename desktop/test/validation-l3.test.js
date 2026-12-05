@@ -127,3 +127,16 @@ test('shipped validation lists: https, persona ids exist, interests mapped', () 
   for (const v of Object.values(interestMap.domains)) assert.ok(known.has(v), `domain interest ${v} has no keyword entry`);
   for (const list of Object.values(interestMap.personaInterests)) for (const v of list) assert.ok(known.has(v), `persona interest ${v} has no keyword entry`);
 });
+
+test('level 3: a tracker on the click path is a hop, never counted as the advertiser', () => {
+  const page = 'www.news.example';
+  const viaBroker = `https://adclick.g.doubleclick.net/aclk?adurl=${encodeURIComponent('https://aa.agkn.com/adscores/r.js?sid=1')}`;
+  const [a] = ads.adsFromLinks([{ href: viaBroker, text: 'Hive kits on sale www.honeyhive-supply.com', frameHost: 'tpc.googlesyndication.com', pageHost: page, frameId: 1 }]);
+  assert.equal(a.domain, 'honeyhive-supply.com', 'falls back to the display domain in the ad text');
+  const [b] = ads.adsFromLinks([{ href: viaBroker, text: 'Learn more', frameHost: 'tpc.googlesyndication.com', pageHost: page, frameId: 2 }]);
+  assert.equal(b.domain, null, 'unknown advertiser rather than the broker');
+  const nested = `https://adclick.g.doubleclick.net/aclk?adurl=${encodeURIComponent(`https://aa.agkn.com/r?url=${encodeURIComponent('https://www.kelleybees.com/hives')}`)}`;
+  const [c] = ads.adsFromLinks([{ href: nested, text: '', frameHost: 'tpc.googlesyndication.com', pageHost: page, frameId: 3 }]);
+  assert.equal(c.domain, 'kelleybees.com');
+  assert.equal(c.interest, 'beekeeping');
+});
