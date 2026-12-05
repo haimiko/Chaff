@@ -13,10 +13,13 @@ FrankOS and is not affiliated with it.
 | Platform | Folder     | Status      |
 |----------|------------|-------------|
 | Windows  | `desktop/` | in progress |
-| Android  | `android/` | in progress |
+| Android  | `android/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/android-v0.1.0) |
 | macOS    | `desktop/` | in progress (same Electron app, built on a Mac) |
-| Linux    | `desktop/` | planned (same Electron app: AppImage and .deb) |
-| iOS      | `ios/`     | planned     |
+| Linux    | `desktop/` | in progress (same Electron app: AppImage and .deb) |
+| iOS      | `ios/`     | in progress |
+
+Downloads are on the [releases page](https://github.com/haimiko/Chaff/releases). A pre-release works
+but is still being tested; expect rough edges.
 
 ## Features
 
