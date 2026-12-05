@@ -12,9 +12,9 @@ FrankOS and is not affiliated with it.
 
 | Platform | Folder     | Status |
 |----------|------------|--------|
-| Windows  | `desktop/` | built and tested (x64 installer and portable .exe); pre-release coming |
-| macOS    | `desktop/` | built and tested (Apple silicon and Intel, .dmg and .zip, unsigned); pre-release coming |
-| Linux    | `desktop/` | built and tested (x86_64 AppImage and .deb); pre-release coming |
+| Windows  | `desktop/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/desktop-v0.1.0): x64 installer and portable .exe, unsigned |
+| macOS    | `desktop/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/desktop-v0.1.0): Apple silicon and Intel, .dmg and .zip, unsigned |
+| Linux    | `desktop/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/desktop-v0.1.0): x86_64 AppImage and .deb, unsigned |
 | Android  | `android/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/android-v0.1.0) |
 | iOS      | `ios/`     | in progress (no download: iOS apps can only be installed through the App Store or TestFlight) |
 
