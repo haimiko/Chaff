@@ -168,3 +168,12 @@ test('wait() returns early when a stop is requested', async () => {
   await session.wait(10000, cancel);
   assert.ok(Date.now() - t0 < 1500);
 });
+
+test('dwell scrolls by whole pixels (Firefox rejects a fractional wheel delta)', async () => {
+  const { dwell } = require('../src/engine/session');
+  const deltas = [];
+  const page = { mouse: { wheel: async (x, y) => { deltas.push(x, y); } } };
+  await dwell(page, null, 3, 3);
+  assert.ok(deltas.length > 0, 'dwell scrolled at least once');
+  for (const d of deltas) assert.ok(Number.isInteger(d), `wheel delta ${d} is a whole number`);
+});

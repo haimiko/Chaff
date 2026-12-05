@@ -116,7 +116,7 @@ function countBy(list, key) { const o = {}; for (const x of list) o[x[key]] = (o
 
 async function scrollThrough(page, cancel) {
   for (let i = 0; i < 6 && !(cancel && cancel.requested); i++) {
-    await page.mouse.wheel(0, rand(500, 900)).catch(() => {});
+    await page.mouse.wheel(0, Math.round(rand(500, 900))).catch(() => {}); // whole pixels for Firefox
     await wait(rand(900, 1600), cancel);
   }
   await page.mouse.wheel(0, -4000).catch(() => {});

@@ -74,7 +74,8 @@ async function dwell(page, cancel, minS = 4, maxS = 12) {
   while (Date.now() < end && !(cancel && cancel.requested)) {
     await wait(Math.min(end - Date.now(), rand(1200, 3200)), cancel);
     if (Date.now() >= end) break;
-    const dy = Math.random() < 0.85 ? rand(180, 700) : -rand(100, 400);
+    // Whole pixels: Firefox (WebDriver BiDi) rejects a fractional wheel delta.
+    const dy = Math.round(Math.random() < 0.85 ? rand(180, 700) : -rand(100, 400));
     await page.mouse.wheel(0, dy).catch(() => {});
   }
 }
@@ -376,7 +377,7 @@ async function runScatter({ log = () => {}, onProgress = () => {}, cancel = { re
 
 module.exports = {
   discover, runPersonaSession, runScatter, visit, prepareContext, followLink, isSafeLink, sameDoc, checkArrival,
-  challengeCheck, ChallengeError, CHALLENGE, CHALLENGE_BODY, DISCOVERY_SKIP, wait, sleep, rand,
+  challengeCheck, ChallengeError, CHALLENGE, CHALLENGE_BODY, DISCOVERY_SKIP, wait, sleep, rand, dwell,
   // Search-engine code lives in ./search (re-exported for existing callers).
   arriveViaSearch: search.arriveViaSearch, arrivalQuery: search.arrivalQuery, decodeBingLink: search.decodeBingLink, relevant: search.relevant,
 };
