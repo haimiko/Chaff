@@ -61,12 +61,11 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(1, s.stats.trackerDomains["doubleclick.net"])
         XCTAssertEqual(1, s.stats.trackerCategories["session_replay"])
         XCTAssertEqual(["2026-12-04"], s.stats.activityDates)
-        XCTAssertEqual(DayStats(day: "2026-12-04", sessions: 0, pages: 2, trackers: 2), s.stats.today)
         XCTAssertEqual(2, s.persona("p1").pages)
-        // A new day resets today's numbers only.
+        // A new day only adds to the totals and the streak dates.
         s = Ledger.recordPage(s, "p1", [], "2026-12-05")
-        XCTAssertEqual(DayStats(day: "2026-12-05", sessions: 0, pages: 1, trackers: 0), s.stats.today)
         XCTAssertEqual(3, s.stats.pages)
+        XCTAssertEqual(["2026-12-04", "2026-12-05"], s.stats.activityDates)
     }
 
     func testRunsOnlyCountWithPages() {
@@ -76,13 +75,6 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(1, s.stats.sessions)
         XCTAssertEqual(1, s.persona("p1").runs)
         XCTAssertEqual(5, s.persona("p1").lastRunAt)
-    }
-
-    func testManualBudgetResetsDaily() {
-        var s = ChaffState()
-        for _ in 0..<10 { s = Ledger.chargeManual(s, "2026-12-04") }
-        XCTAssertEqual(0, Ledger.manualRemaining(s, "2026-12-04"))
-        XCTAssertEqual(10, Ledger.manualRemaining(s, "2026-12-05"))
     }
 
     func testLogIsBounded() {
@@ -159,25 +151,25 @@ final class PlannerTests: XCTestCase {
         let ok = Conditions(localHour: 12, onWifi: true, charging: false, idle: false)
         var on = ChaffState()
         on.settings.backgroundEnabled = true
-        XCTAssertEqual("Background mode is off", Scheduler.blockedReason(ChaffState(), ok, "d"))
-        XCTAssertNil(Scheduler.blockedReason(on, ok, "d"))
+        XCTAssertEqual("Background mode is off", Scheduler.blockedReason(ChaffState(), ok))
+        XCTAssertNil(Scheduler.blockedReason(on, ok))
         var noWifi = ok; noWifi.onWifi = false
-        XCTAssertEqual("Waiting for Wi-Fi", Scheduler.blockedReason(on, noWifi, "d"))
-        XCTAssertNil(Scheduler.blockedReason(on.with { $0.settings.wifiOnly = false }, noWifi, "d"))
-        XCTAssertEqual("Waiting for the charger", Scheduler.blockedReason(on.with { $0.settings.chargingOnly = true }, ok, "d"))
-        XCTAssertNotNil(Scheduler.blockedReason(on.with { $0.settings.onlyWhenIdle = true }, ok, "d"))
+        XCTAssertEqual("Waiting for Wi-Fi", Scheduler.blockedReason(on, noWifi))
+        XCTAssertNil(Scheduler.blockedReason(on.with { $0.settings.wifiOnly = false }, noWifi))
+        XCTAssertEqual("Waiting for the charger", Scheduler.blockedReason(on.with { $0.settings.chargingOnly = true }, ok))
+        XCTAssertNotNil(Scheduler.blockedReason(on.with { $0.settings.onlyWhenIdle = true }, ok))
         let hours = on.with { $0.settings.activeHoursEnabled = true; $0.settings.activeStartHour = 9; $0.settings.activeEndHour = 17 }
         var evening = ok; evening.localHour = 20
-        XCTAssertNotNil(Scheduler.blockedReason(hours, evening, "d"))
-        let full = on.with { $0.backgroundToday = DayCount(day: "d", count: 5) }
-        XCTAssertEqual("Done for today (5 sessions)", Scheduler.blockedReason(full, ok, "d"))
-        XCTAssertNil(Scheduler.blockedReason(full, ok, "next-day"))
+        XCTAssertNotNil(Scheduler.blockedReason(hours, evening))
+        // No daily ceiling: many sessions already run is never a reason to wait.
+        let busy = on.with { $0.stats.sessions = 500 }
+        XCTAssertNil(Scheduler.blockedReason(busy, ok))
         var offline = ok; offline.online = false
-        XCTAssertEqual("Waiting for a connection", Scheduler.blockedReason(on, offline, "d"))
+        XCTAssertEqual("Waiting for a connection", Scheduler.blockedReason(on, offline))
         // With the catalogue: at least one persona must be on.
-        XCTAssertNil(Scheduler.blockedReason(on, ok, "d", catalog))
+        XCTAssertNil(Scheduler.blockedReason(on, ok, catalog))
         let allOff = on.with { $0.settings.personaWeights = ["p1": .OFF, "p3": .OFF] }
-        XCTAssertEqual(Scheduler.NO_PERSONAS, Scheduler.blockedReason(allOff, ok, "d", catalog))
+        XCTAssertEqual(Scheduler.NO_PERSONAS, Scheduler.blockedReason(allOff, ok, catalog))
     }
 
     func testActiveHoursWrap() {
@@ -192,6 +184,7 @@ final class PlannerTests: XCTestCase {
         let rng = Rng(seed: 9)
         var st = Settings()
         st.intensity = .MEDIUM // 16h / 5 = 192 min, jitter 96..288
+        XCTAssertEqual(192, Scheduler.averageGapMinutes(st), accuracy: 0.001)
         for _ in 0..<200 {
             let m = Double(Scheduler.nextDelayMs(st, rng)) / 60_000.0
             XCTAssertTrue((96.0...288.0).contains(m), "\(m)")

@@ -105,16 +105,12 @@ final class ChaffEngine: ObservableObject {
         let s = state
         if isRunning { return "A session is already running" }
         if !s.settings.isOn(p) { return "\(p.name) is switched off" }
-        if Ledger.manualRemaining(s, today()) <= 0 {
-            return "Daily limit (\(Ledger.MANUAL_SESSIONS_PER_DAY) manual sessions) reached; try again tomorrow"
-        }
         return nil
     }
 
     func scrambleBlocker() -> String? {
         let s = state
         if isRunning { return "A session is already running" }
-        if Ledger.manualRemaining(s, today()) <= 0 { return "No manual sessions left today" }
         if Planner.eligible(catalog, s).isEmpty { return Scheduler.NO_PERSONAS }
         return nil
     }
@@ -145,17 +141,16 @@ final class ChaffEngine: ObservableObject {
 
     // MARK: - runs
 
-    /// "Run this persona" from the UI. Charges one of the daily manual sessions.
+    /// "Run this persona" from the UI.
     func runManual(_ personaId: String, _ factory: BrowserFactory) async -> SessionSummary {
         if let why = manualBlocker(personaId) {
             return SessionSummary(kind: .MANUAL, personaIds: [personaId], pages: 0, trackers: 0, cancelled: false, error: why)
         }
         let p = catalog[personaId]!
-        update { Ledger.chargeManual($0, today()) }
         return await runSolo(p, .MANUAL, factory)
     }
 
-    /// A scheduled session: a weighted-random persona that is switched on. Counts against the daily background budget.
+    /// A scheduled session: a weighted-random persona that is switched on. There is no daily ceiling: the scheduler's pacing spaces sessions out.
     func runBackground(_ factory: BrowserFactory) async -> SessionSummary {
         if isRunning || locked {
             return SessionSummary(kind: .BACKGROUND, personaIds: [], pages: 0, trackers: 0, cancelled: false, error: "A session is already running")
@@ -163,11 +158,10 @@ final class ChaffEngine: ObservableObject {
         guard let p = Planner.pickPersona(catalog, state, rng) else {
             return SessionSummary(kind: .BACKGROUND, personaIds: [], pages: 0, trackers: 0, cancelled: false, error: Scheduler.NO_PERSONAS)
         }
-        update { Ledger.chargeBackground($0, today()) }
         return await runSolo(p, .BACKGROUND, factory)
     }
 
-    /// "Run now": a background-style pick, charged as a manual session.
+    /// "Run now": a background-style pick, run as a manual session.
     func runAnyNow(_ factory: BrowserFactory) async -> SessionSummary {
         guard let p = Planner.pickPersona(catalog, state, rng) else {
             return SessionSummary(kind: .MANUAL, personaIds: [], pages: 0, trackers: 0, cancelled: false, error: Scheduler.NO_PERSONAS)
@@ -220,7 +214,7 @@ final class ChaffEngine: ObservableObject {
     }
 
     /// Scramble: two sites from every persona that is switched on, shuffled into one run, each page in its
-    /// persona's own browser profile. Each persona touched costs one of the daily manual sessions.
+    /// persona's own browser profile.
     func runScramble(_ factory: BrowserFactory) async -> SessionSummary {
         if let why = scrambleBlocker() {
             return SessionSummary(kind: .SCRAMBLE, personaIds: [], pages: 0, trackers: 0, cancelled: false, error: why)
@@ -246,11 +240,6 @@ final class ChaffEngine: ObservableObject {
             let (p, url) = entry
             if stopping { run.cancelled = true; break }
             if touched[p.id] == nil {
-                if Ledger.manualRemaining(state, today()) <= 0 {
-                    log("Scramble: daily session limit reached, stopping")
-                    break
-                }
-                update { Ledger.chargeManual($0, today()) }
                 touched[p.id] = 0
                 touchedOrder.append(p.id)
             }

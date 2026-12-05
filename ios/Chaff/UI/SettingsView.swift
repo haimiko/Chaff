@@ -29,9 +29,10 @@ struct SettingsView: View {
                 Hint("iOS does not let apps browse on their own in the background. Sessions run while Chaff is on screen; leave it open (for example on a stand or charger) and it keeps to its schedule.")
                 Text("Intensity").fontWeight(.semibold)
                 Picker("Intensity", selection: Binding(get: { st.intensity }, set: { v in set { $0.intensity = v } })) {
-                    ForEach(Intensity.allCases, id: \.self) { Text("\($0.label) · \($0.runsPerDay)/day").tag($0) }
+                    ForEach(Intensity.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                Hint("A session about every \(Fmt.gap(Scheduler.averageGapMinutes(st))) on average, at random. There is no daily limit.")
                 ToggleRow(title: "Only during active hours", sub: "\(st.activeStartHour):00 to \(st.activeEndHour):00", isOn: st.activeHoursEnabled) { v in set { $0.activeHoursEnabled = v } }
                 if st.activeHoursEnabled {
                     Stepper("From \(st.activeStartHour):00", value: Binding(get: { st.activeStartHour }, set: { v in set { $0.activeStartHour = v } }), in: 0...23)

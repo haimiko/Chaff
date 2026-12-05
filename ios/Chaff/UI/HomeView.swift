@@ -12,7 +12,6 @@ struct HomeView: View {
         let today = engine.today()
         let personasOn = Planner.eligible(engine.catalog, s).count
         let streak = Progress.streak(s.stats.activityDates, today)
-        let day = s.stats.today.on(today)
         Screen {
             HStack(alignment: .top) {
                 VStack(alignment: .leading) {
@@ -49,23 +48,18 @@ struct HomeView: View {
                     ToggleRow(title: "Background mode",
                               sub: s.settings.backgroundEnabled
                                 ? (model.schedulerStatus.isEmpty ? "Scheduling…" : model.schedulerStatus)
-                                : "Off. Turn on to run \(s.settings.intensity.runsPerDay) sessions a day at random times while Chaff is open.",
+                                : "Off. Turn on to run sessions at random times while Chaff is open, about every \(Fmt.gap(Scheduler.averageGapMinutes(s.settings))).",
                               isOn: s.settings.backgroundEnabled) { model.setBackground($0) }
-                    let left = Ledger.manualRemaining(s, today)
-                    HStack {
-                        Button("Run a session now") { model.runNow() }.buttonStyle(.borderedProminent).disabled(left <= 0 || personasOn == 0 || model.busy)
-                        Hint("\(Fmt.plural(left, "manual session")) left today")
-                    }
+                    Button("Run a session now") { model.runNow() }.buttonStyle(.borderedProminent).disabled(personasOn == 0 || model.busy)
                 }
             }
 
-            Card("Today") {
-                StatRow(("\(day.sessions)", "sessions"), ("\(day.pages)", "pages"), ("\(day.trackers)", "tracker contacts"))
-                Hint("All time: \(Fmt.plural(s.stats.sessions, "session")), \(Fmt.plural(s.stats.pages, "page")), \(s.stats.trackers) tracker contacts fed.")
+            Card("All time") {
+                StatRow(("\(s.stats.sessions)", "sessions"), ("\(s.stats.pages)", "pages"), ("\(s.stats.trackers)", "tracker contacts"))
             }
 
             Card("Scramble") {
-                Hint("Mixes two sites from every persona that is on into one shuffled run, each in its own profile. Each persona used costs one manual session.")
+                Hint("Mixes two sites from every persona that is on into one shuffled run, each in its own profile.")
                 let blocker = engine.scrambleBlocker()
                 Button("Scramble everything") { model.scramble() }.buttonStyle(.borderedProminent).disabled(blocker != nil || model.busy)
                 if let b = blocker, !live.running { Hint(b) }

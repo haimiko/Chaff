@@ -217,7 +217,7 @@ extension ChaffEngine {
         return cycle
     }
 
-    /// A persona session for validation (level 1 and 2): a normal session, not charged to any daily budget.
+    /// A persona session for validation (level 1 and 2): a normal session.
     func runForValidation(_ personaId: String, _ factory: BrowserFactory) async -> SessionSummary {
         guard let p = catalog[personaId] else {
             return SessionSummary(kind: .PROBE, personaIds: [personaId], pages: 0, trackers: 0, cancelled: false, error: "Unknown persona")

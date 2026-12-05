@@ -75,6 +75,14 @@ final class PlatformTests: XCTestCase {
         XCTAssertEqual(rules.count, parsed.count)
     }
 
+    func testGapsReadAsPlainWords() {
+        XCTAssertEqual("45 minutes", Fmt.gap(45))
+        XCTAssertEqual("1 minute", Fmt.gap(1.2))
+        XCTAssertEqual("1.5 hours", Fmt.gap(96))
+        XCTAssertEqual("3 hours", Fmt.gap(192))
+        XCTAssertEqual("8 hours", Fmt.gap(480))
+    }
+
     func testIssueLinkIsThePublicTracker() {
         XCTAssertEqual("https", AppModel.ISSUES_URL.scheme)
         XCTAssertEqual("github.com", AppModel.ISSUES_URL.host)

@@ -273,7 +273,7 @@ final class AppModel: ObservableObject {
             return
         }
         if now >= next {
-            if let blocked = Scheduler.blockedReason(engine.state, Device.shared.conditions(), engine.today(), engine.catalog) {
+            if let blocked = Scheduler.blockedReason(engine.state, Device.shared.conditions(), engine.catalog) {
                 schedulerStatus = blocked
                 arm(now + Scheduler.RECHECK_MS)
                 return
@@ -285,8 +285,7 @@ final class AppModel: ObservableObject {
             let f = DateFormatter()
             f.timeStyle = .short
             f.dateStyle = .none
-            let s = engine.state
-            schedulerStatus = "Next session around \(f.string(from: Date(timeIntervalSince1970: Double(next) / 1000))) (\(s.backgroundToday.on(engine.today()).count) of \(s.settings.intensity.runsPerDay) today)"
+            schedulerStatus = "Next session around \(f.string(from: Date(timeIntervalSince1970: Double(next) / 1000)))"
             arm(next)
         }
         if engine.state.settings.probeEnabled { probeIfDue() }
@@ -377,7 +376,7 @@ final class AppModel: ObservableObject {
         if engine.isRunning || job != nil { task.setTaskCompleted(success: false); return }
         let s = engine.state
         let conditions = Device.shared.conditions()
-        let sessionDue = s.settings.backgroundEnabled && Scheduler.blockedReason(s, conditions, engine.today(), engine.catalog) == nil &&
+        let sessionDue = s.settings.backgroundEnabled && Scheduler.blockedReason(s, conditions, engine.catalog) == nil &&
             (s.nextSessionAt == 0 || engine.now() >= s.nextSessionAt)
         let probeDue = s.settings.probeEnabled && engine.now() - s.probe.lastCycleAt >= 12 * 3_600_000
         guard sessionDue || probeDue else { submitBackgroundRequest(); task.setTaskCompleted(success: true); return }

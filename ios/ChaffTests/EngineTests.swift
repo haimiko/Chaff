@@ -40,7 +40,6 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(r.pages, s.stats.pages)
         XCTAssertEqual(1, s.stats.sessions)
         XCTAssertEqual(1, s.persona("p1").runs)
-        XCTAssertEqual(1, s.manualToday.count)
         // Every landing page and hop contacted 3 distinct tracker domains.
         XCTAssertTrue(Set(s.stats.trackerDomains.keys).isSuperset(of: ["doubleclick.net", "criteo.com", "facebook.com/tr"]))
         // Unsafe links (cart, other host) are never followed; searches never click ads.
@@ -77,7 +76,6 @@ final class EngineTests: XCTestCase {
             "https://b.example/": FakePage(title: "Just a moment...", text: "Checking your browser"),
         ]
         for _ in 0..<3 {
-            e.update { $0.with { $0.manualToday = DayCount() } }
             _ = await e.runManual("p1") { _ in FakeBrowser(pages) }
         }
         let live = e.liveSites("p1")
@@ -89,14 +87,21 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(0, e.state.stats.trackerDomains.count)
     }
 
-    func testManualRunsAreLimitedAndNeedThePersonaOn() async {
+    func testManualRunsNeedThePersonaOnAndHaveNoDailyLimit() async {
         let e = engine()
         XCTAssertNotNil(e.manualBlocker("dormant")) // switched off
         XCTAssertNotNil(e.manualBlocker("nope"))
-        e.update { $0.with { $0.manualToday = DayCount(day: "2026-12-04", count: Ledger.MANUAL_SESSIONS_PER_DAY) } }
-        let r = await e.runManual("p1") { _ in XCTFail("must not open a browser"); return FakeBrowser() }
-        XCTAssertNotNil(r.error)
+        let off = await e.runManual("dormant") { _ in XCTFail("must not open a browser"); return FakeBrowser() }
+        XCTAssertNotNil(off.error)
         XCTAssertEqual(0, e.state.stats.sessions)
+        // Far more sessions than any old daily limit (10) all run.
+        for i in 1...15 {
+            let r = await e.runManual("p1") { _ in FakeBrowser() }
+            XCTAssertNil(r.error, "session \(i)")
+        }
+        XCTAssertEqual(15, e.state.stats.sessions)
+        XCTAssertNil(e.manualBlocker("p1"))
+        XCTAssertNil(e.scrambleBlocker())
     }
 
     func testCancelStopsAfterCurrentPage() async {
@@ -122,17 +127,18 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual("A session is already running", second?.error)
     }
 
-    func testBackgroundRunsChargeTheBackgroundBudget() async {
+    func testBackgroundRunsHaveNoDailyCeiling() async {
         let e = engine()
-        let r = await e.runBackground { _ in FakeBrowser() }
-        XCTAssertNil(r.error)
-        XCTAssertEqual(1, e.state.backgroundToday.count)
-        XCTAssertEqual(0, e.state.manualToday.count)
-        XCTAssertEqual(1, r.personaIds.count)
-        XCTAssertTrue(["p1", "p2"].contains(r.personaIds.first ?? ""))
+        for _ in 0..<12 {
+            let r = await e.runBackground { _ in FakeBrowser() }
+            XCTAssertNil(r.error)
+            XCTAssertEqual(1, r.personaIds.count)
+            XCTAssertTrue(["p1", "p2"].contains(r.personaIds.first ?? ""))
+        }
+        XCTAssertEqual(12, e.state.stats.sessions)
     }
 
-    func testScrambleUsesPersonasThatAreOnAndCostsOneSessionPerPersona() async {
+    func testScrambleUsesPersonasThatAreOn() async {
         let e = engine()
         XCTAssertNil(e.scrambleBlocker()) // available from the start
         let pagesBefore = e.state.stats.pages
@@ -140,7 +146,6 @@ final class EngineTests: XCTestCase {
         let r = await e.runScramble { p in opened.append(p.id); return FakeBrowser() }
         XCTAssertNil(r.error)
         XCTAssertEqual(Set(["p1", "p2"]), Set(r.personaIds)) // the switched-off persona is not used
-        XCTAssertEqual(2, e.state.manualToday.count)
         XCTAssertEqual(3, r.pages) // two p1 sites + p2's only site, no hops (no links)
         XCTAssertEqual(pagesBefore + 3, e.state.stats.pages)
         XCTAssertTrue(opened.count >= 2)
@@ -156,8 +161,7 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(Scheduler.NO_PERSONAS, now.error)
         let manual = await e.runManual("p1") { _ in XCTFail("must not open a browser"); return FakeBrowser() }
         XCTAssertEqual("Tester is switched off", manual.error)
-        XCTAssertEqual(0, e.state.backgroundToday.count)
-        XCTAssertEqual(0, e.state.manualToday.count)
+        XCTAssertEqual(0, e.state.stats.sessions)
     }
 
     func testSwitchingPersonasAndTheSensitiveNote() {

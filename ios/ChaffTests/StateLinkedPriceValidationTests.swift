@@ -30,6 +30,26 @@ final class StateTests: XCTestCase {
         XCTAssertTrue(old.settings.keepScreenOn)
     }
 
+    func testOldDailyCountersAndCapsLoadAndAreDropped() throws {
+        // Files from builds with daily caps carry per-day counters; they load and are not written back.
+        let old = #"{"version":2,"manualToday":{"day":"2026-12-04","count":10},"backgroundToday":{"day":"2026-12-04","count":5},"#
+            + #""stats":{"sessions":7,"pages":40,"trackers":90,"today":{"day":"2026-12-04","sessions":3,"pages":12,"trackers":20},"activityDates":["2026-12-04"]},"#
+            + #""settings":{"backgroundEnabled":true,"intensity":"LOW"}}"#
+        let s = ChaffState.fromJson(old)
+        XCTAssertEqual(7, s.stats.sessions)
+        XCTAssertEqual(40, s.stats.pages)
+        XCTAssertEqual(90, s.stats.trackers)
+        XCTAssertEqual(["2026-12-04"], s.stats.activityDates)
+        XCTAssertEqual(.LOW, s.settings.intensity)
+        XCTAssertTrue(s.settings.backgroundEnabled)
+        let saved = s.toJson()
+        let top = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(saved.utf8)) as? [String: Any])
+        XCTAssertNil(top["manualToday"])
+        XCTAssertNil(top["backgroundToday"])
+        XCTAssertNil((top["stats"] as? [String: Any])?["today"])
+        XCTAssertEqual(s, ChaffState.fromJson(saved))
+    }
+
     func testAndroidStateFilesLoad() {
         // The same JSON shape as the Android app's state file (enum names, string-keyed maps).
         let android = #"{"version":1,"settings":{"intensity":"HIGH","searchEngine":"BING","personaWeights":{"birder":"LOW"}},"#

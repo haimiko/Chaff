@@ -14,13 +14,13 @@ on Android; **Adapted** = same purpose, changed for iOS (reason given); **Left o
 | Tracker capture | Adapted | iOS has no request hook for web views. The shared `counter.js` runs in every frame, in a separate script world, and reports the page's subresources from Resource Timing; main-frame navigations come from the navigation delegate. Entries that certainly got no answer are left out. Measured on the iOS 26.5 simulator: a request refused before it connects leaves no entry, so it is not counted; the counter runs inside cross-origin frames; the parent page also lists an iframe's own document. A tracker answered by a network filter (for example a DNS blocker that returns a dummy reply) can still be counted. |
 | Searches | Done | DuckDuckGo HTML or Bing, 1–2 per session, then an organic result. |
 | Synthetic referrers | Left out | Deceptive. Only real referrers are sent. |
-| Background mode | Adapted | iOS does not let apps browse in the background. Sessions are spread over the day (2/5/10, ±50% jitter, Wi-Fi / charging / active hours) **while Chaff is open**, with the screen kept on during a session (setting, on by default). Opt-in: a `BGProcessingTask` that needs external power, so iOS may start a session (and the probe) while the phone charges with Chaff closed; iOS decides if and when, and the UI says so. A session cut short by the app leaving the screen is stopped and logged. |
+| Background mode | Adapted | iOS does not let apps browse in the background. Sessions are spaced out at random **while Chaff is open**: the intensity sets the average gap (an active day divided by 2, 5 or 10), with ±50% jitter and the Wi-Fi / charging / active-hours conditions. There is no daily ceiling and nothing counts sessions per day. with the screen kept on during a session (setting, on by default). Opt-in: a `BGProcessingTask` that needs external power, so iOS may start a session (and the probe) while the phone charges with Chaff closed; iOS decides if and when, and the UI says so. A session cut short by the app leaving the screen is stopped and logged. |
 | "Only when the phone isn't in use" | Left out | iOS sessions need the app on screen, so the phone is by definition in use. The setting is kept in the state file for compatibility only. |
 | Resume after a restart | Left out | iOS apps cannot start themselves at boot. Background mode stays on and resumes when Chaff is opened. |
 | Background respects locks and credits only visited pages | Done | |
 | Sessions can be stopped | Done | Stop on Home, in the persona sheet and on the Watch screen. |
 | Persona and site weighting | Done | |
-| Manual run with a daily budget | Done | |
+| Manual run | Done | No daily limit: a persona that is on can be run whenever no other session is running. |
 | Safe-link rules | Done | Same rules; navigations to anything but http(s) are cancelled; pop-up windows, downloads, dialogs, camera, microphone and motion requests are refused. |
 | Scramble | Done | |
 | Site health | Done | HTTP ≥ 400 on the main document or a challenge page is a strike; 3 strikes remove a site. |
@@ -51,7 +51,7 @@ on Android; **Adapted** = same purpose, changed for iOS (reason given); **Left o
 | Feature | Status | Notes |
 |---|---|---|
 | Plain stats and streak | Done | Pages, sessions, tracker contacts (connected and, where visible, blocked), top tracker domains, per-persona counts and the streak of active days. No points, ranks or unlocks. |
-| Daily limits | Done | Manual sessions per day and background sessions per day (intensity) as on Android. |
+| Daily limits | Left out | Removed on the owner's request: no manual or background caps and no per-day counters. Background pacing (the gap between sessions) is kept. Older saved state with daily counters loads; the counters are dropped. Linked-account sessions keep their own daily limit, which protects the person's real accounts. |
 
 ## App
 

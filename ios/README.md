@@ -24,8 +24,9 @@ Feature by feature, including what iOS does differently and what is left out: [F
   six on (sourdough baker, suburban homeowner, plant parent, fly fisher, stargazer, chess regular);
   the sensitive ones (health, pregnancy, money) are never on unless you turn them on, after a short
   note. With every persona off, no session starts and Home says so. There are no points, ranks or
-  unlocks: Chaff shows plain counts (pages, sessions, tracker contacts, top tracker domains,
-  per-persona counts) and your streak of active days.
+  unlocks, and no daily limits: Chaff shows plain all-time counts (pages, sessions, tracker
+  contacts, top tracker domains, per-persona counts) and your streak of active days. Background
+  mode spaces sessions out at random (the intensity sets the average gap); it has no daily ceiling.
 - **Nothing else leaves the phone.** No account, no server, no analytics, no update checks. The
   only network traffic is the persona browsing itself (and opening the project's issue page in
   Safari when you tap "Report an issue").

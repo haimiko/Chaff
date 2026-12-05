@@ -1,11 +1,10 @@
 import Foundation
 
 /// Pure state transitions: URL health (three strikes), user-added sites, stats, the activity log
-/// and daily counters. Everything returns a new `ChaffState`; the engine persists it.
+/// and the streak dates. Everything returns a new `ChaffState`; the engine persists it.
 enum Ledger {
     static let STRIKES_TO_REMOVE = 3
     static let MAX_SITES = 50
-    static let MANUAL_SESSIONS_PER_DAY = 10
     static let LOG_LIMIT = 300
     static let REMOVED_BEFORE_ADD_PROMPT = 2
 
@@ -85,12 +84,8 @@ enum Ledger {
             st.trackerDomains[t.domain, default: 0] += 1
             st.trackerCategories[t.category, default: 0] += 1
         }
-        var day = st.today.on(today)
-        day.pages += 1
-        day.trackers += unique.count
         st.pages += 1
         st.trackers += unique.count
-        st.today = day
         if !st.activityDates.contains(today) { st.activityDates = Array((st.activityDates + [today]).suffix(400)) }
         var next = s
         next.stats = st
@@ -101,36 +96,13 @@ enum Ledger {
     static func recordRun(_ s: ChaffState, _ personaId: String, _ pagesVisited: Int, _ now: Int, _ today: String) -> ChaffState {
         if pagesVisited <= 0 { return s }
         var next = s
-        var day = s.stats.today.on(today)
-        day.sessions += 1
         next.stats.sessions += 1
-        next.stats.today = day
         return next.withPersona(personaId) { var d = $0; d.runs += 1; d.lastRunAt = now; return d }
     }
 
     static func log(_ s: ChaffState, _ now: Int, _ text: String) -> ChaffState {
         var next = s
         next.log = Array((s.log + [LogEntry(at: now, text: text)]).suffix(LOG_LIMIT))
-        return next
-    }
-
-    static func manualRemaining(_ s: ChaffState, _ today: String) -> Int {
-        max(0, MANUAL_SESSIONS_PER_DAY - s.manualToday.on(today).count)
-    }
-
-    static func chargeManual(_ s: ChaffState, _ today: String) -> ChaffState {
-        var next = s
-        var d = s.manualToday.on(today)
-        d.count += 1
-        next.manualToday = d
-        return next
-    }
-
-    static func chargeBackground(_ s: ChaffState, _ today: String) -> ChaffState {
-        var next = s
-        var d = s.backgroundToday.on(today)
-        d.count += 1
-        next.backgroundToday = d
         return next
     }
 
@@ -142,8 +114,6 @@ enum Ledger {
             n.runs = 0; n.pages = 0; n.trackers = 0; n.lastRunAt = 0
             return n
         }
-        next.manualToday = DayCount()
-        next.backgroundToday = DayCount()
         next.log = []
         next.priceChecks = []
         next.flaggedDomains = [:]

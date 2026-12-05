@@ -101,6 +101,14 @@ enum Fmt {
     }
 
     static func money(_ v: Double) -> String { String(format: "%.2f", v) }
+
+    /// A wait in plain words: "45 minutes", "1.5 hours", "8 hours" (hours rounded to the half hour).
+    static func gap(_ minutes: Double) -> String {
+        if minutes < 90 { return plural(Int(minutes.rounded()), "minute") }
+        let halves = (minutes / 30).rounded()
+        let hours = halves / 2
+        return hours == hours.rounded() ? "\(Int(hours)) hours" : String(format: "%.1f hours", hours)
+    }
 }
 
 /// What this phone's network lets through to trackers, in plain words.

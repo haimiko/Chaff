@@ -84,11 +84,10 @@ enum Scheduler {
     static let NO_PERSONAS = "No personas are switched on. Turn on at least one persona."
 
     /// Why a background session may not start now, or nil when it may. With `catalog`, also needs a persona switched on.
-    static func blockedReason(_ s: ChaffState, _ c: Conditions, _ today: String, _ catalog: Catalog? = nil) -> String? {
+    static func blockedReason(_ s: ChaffState, _ c: Conditions, _ catalog: Catalog? = nil) -> String? {
         let st = s.settings
         if !st.backgroundEnabled { return "Background mode is off" }
         if let cat = catalog, Planner.eligible(cat, s).isEmpty { return NO_PERSONAS }
-        if s.backgroundToday.on(today).count >= st.intensity.runsPerDay { return "Done for today (\(st.intensity.runsPerDay) sessions)" }
         if !c.online { return "Waiting for a connection" }
         if st.wifiOnly && !c.onWifi { return "Waiting for Wi-Fi" }
         if st.chargingOnly && !c.charging { return "Waiting for the charger" }
@@ -112,11 +111,16 @@ enum Scheduler {
         return 24 - st.activeStartHour + st.activeEndHour
     }
 
-    /// Random wait before the next background session: the active day spread over the day's
-    /// session budget, with +/-50% jitter, never under 5 minutes.
+    /// The average wait between background sessions, in minutes: the active day divided by the
+    /// intensity's pace. Pacing only; there is no daily ceiling.
+    static func averageGapMinutes(_ st: Settings) -> Double {
+        Double(activeHoursPerDay(st)) * 60.0 / Double(st.intensity.pace)
+    }
+
+    /// Random wait before the next background session: the average gap with +/-50% jitter,
+    /// never under 5 minutes.
     static func nextDelayMs(_ st: Settings, _ rng: Rng) -> Int {
-        let gapMin = Double(activeHoursPerDay(st)) * 60.0 / Double(st.intensity.runsPerDay)
-        let minutes = max(5.0, gapMin * (0.5 + rng.nextDouble()))
+        let minutes = max(5.0, averageGapMinutes(st) * (0.5 + rng.nextDouble()))
         return Int(minutes * 60_000)
     }
 

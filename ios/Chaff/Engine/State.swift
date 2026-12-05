@@ -1,8 +1,10 @@
 import Foundation
 
+/// How busy background mode is. It sets the average gap between sessions (an active day divided
+/// by `pace`); it is not a limit, and nothing counts sessions per day.
 enum Intensity: String, Codable, CaseIterable {
     case LOW, MEDIUM, HIGH
-    var runsPerDay: Int {
+    var pace: Int {
         switch self {
         case .LOW: return 2
         case .MEDIUM: return 5
@@ -129,26 +131,10 @@ struct DayCount: Codable, Equatable {
     func on(_ today: String) -> DayCount { day == today ? self : DayCount(day: today, count: 0) }
 }
 
-struct DayStats: Codable, Equatable {
-    var day = ""
-    var sessions = 0
-    var pages = 0
-    var trackers = 0
-    init(day: String = "", sessions: Int = 0, pages: Int = 0, trackers: Int = 0) {
-        self.day = day; self.sessions = sessions; self.pages = pages; self.trackers = trackers
-    }
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        day = c.value(.day, ""); sessions = c.value(.sessions, 0); pages = c.value(.pages, 0); trackers = c.value(.trackers, 0)
-    }
-    func on(_ today: String) -> DayStats { day == today ? self : DayStats(day: today) }
-}
-
 struct Stats: Codable, Equatable {
     var sessions = 0
     var pages = 0
     var trackers = 0
-    var today = DayStats()
     /// Local dates (YYYY-MM-DD) on which at least one page was visited.
     var activityDates: [String] = []
     /// Tracker domain -> number of pages on which it was contacted.
@@ -157,9 +143,9 @@ struct Stats: Codable, Equatable {
     /// Price checks (profile comparisons) completed.
     var priceChecks = 0
 
-    init(sessions: Int = 0, pages: Int = 0, trackers: Int = 0, today: DayStats = DayStats(), activityDates: [String] = [],
+    init(sessions: Int = 0, pages: Int = 0, trackers: Int = 0, activityDates: [String] = [],
          trackerDomains: [String: Int] = [:], trackerCategories: [String: Int] = [:], priceChecks: Int = 0) {
-        self.sessions = sessions; self.pages = pages; self.trackers = trackers; self.today = today
+        self.sessions = sessions; self.pages = pages; self.trackers = trackers
         self.activityDates = activityDates; self.trackerDomains = trackerDomains
         self.trackerCategories = trackerCategories; self.priceChecks = priceChecks
     }
@@ -167,7 +153,7 @@ struct Stats: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         sessions = c.value(.sessions, 0); pages = c.value(.pages, 0); trackers = c.value(.trackers, 0)
-        today = c.value(.today, DayStats()); activityDates = c.value(.activityDates, [])
+        activityDates = c.value(.activityDates, [])
         trackerDomains = c.value(.trackerDomains, [:]); trackerCategories = c.value(.trackerCategories, [:])
         priceChecks = c.value(.priceChecks, 0)
     }
@@ -229,8 +215,6 @@ struct ChaffState: Codable, Equatable {
     var settings = Settings()
     var personas: [String: PersonaData] = [:]
     var stats = Stats()
-    var manualToday = DayCount()
-    var backgroundToday = DayCount()
     var log: [LogEntry] = []
     var nextSessionAt = 0
     /// Recent price checks, newest last (at most 100).
@@ -249,8 +233,6 @@ struct ChaffState: Codable, Equatable {
         settings = c.value(.settings, Settings())
         personas = c.value(.personas, [:])
         stats = c.value(.stats, Stats())
-        manualToday = c.value(.manualToday, DayCount())
-        backgroundToday = c.value(.backgroundToday, DayCount())
         log = c.value(.log, [])
         nextSessionAt = c.value(.nextSessionAt, 0)
         priceChecks = c.value(.priceChecks, [])
