@@ -32,7 +32,6 @@ const { runPersonaSession } = require('../src/engine/session');
   console.log(`duration: ${Math.round((Date.now() - t0) / 1000)}s`);
   console.log(`pages all-time: ${sum.persona.pagesVisitedAllTime}, trackers fed: ${sum.persona.trackersFedAllTime}, sessions: ${sum.persona.sessionsAllTime}, streak: ${sum.persona.streak}`);
   console.log('top tracker domains:', sum.persona.topTrackers.slice(0, 8).map((t) => `${t.domain}×${t.count}`).join(', '));
-  console.log('points:', JSON.stringify(sum.points));
   const h = roster.health(persona.id);
   console.log(`health: ${h.live.filter((u) => u.failures).length} sites with strikes, ${h.removed.length} removed, ${h.live.filter((u) => u.added).length} discovered`);
   if (flag('--scan')) {
@@ -40,7 +39,7 @@ const { runPersonaSession } = require('../src/engine/session');
     const { runScan } = require('../src/harness/capture');
     const urls = argv.filter((a) => /^https?:/.test(a));
     const r = await runScan({ mode: urls.length ? 'catch' : 'baseline', customUrls: urls, save: true, personaId: persona.id, log: (l) => console.log(l) });
-    console.log('points after scan:', JSON.stringify(stats.points()));
+    console.log('sites scanned:', stats.baselineStats().sitesScannedAllTime);
     console.log('scan:', JSON.stringify(r));
   }
   const ok = res.ok && res.pagesVisited > 0;

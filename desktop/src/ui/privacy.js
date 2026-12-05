@@ -7,7 +7,7 @@ const card = (title, ...paras) => h('section', { class: 'card', style: 'margin-t
   const st = await renderTop();
   main.append(backLink(),
     card('What it is for', 'Chaff makes the profile that trackers and data brokers keep about your connection less accurate, by adding browsing from made-up people. It also lets you measure whether shops treat a browsing history differently from a stranger, and whether the noise reaches the ads that get shown.'),
-    card('Where your data lives', h('p', {}, 'Settings, stats, points, persona browser profiles, scan and validation reports stay on this computer, in ', h('code', {}, st.dataFolder), '. There are no accounts, no analytics and no telemetry.')),
+    card('Where your data lives', h('p', {}, 'Settings, stats, persona browser profiles, scan and validation reports stay on this computer, in ', h('code', {}, st.dataFolder), '. There are no accounts, no analytics and no telemetry.')),
     card('What goes over the internet',
       h('ul', {},
         h('li', {}, 'Persona browsing: real pages on real websites, loaded from your internet connection in a real browser (Edge or Chrome) with a separate profile per persona. Those sites and their trackers see the visits; that is the point.'),

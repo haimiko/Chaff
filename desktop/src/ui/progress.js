@@ -1,5 +1,5 @@
 'use strict';
-/* Progress: streaks, rank ladder, points breakdown, caught sites. */
+/* Activity: streaks, tracker reach, caught sites. */
 const api = window.chaff;
 const main = $('#main');
 main.classList.add('narrow');
@@ -13,26 +13,20 @@ function streakBadge(n, what) {
   const st = await renderTop();
   const s = await api.stats.summary();
   const sv = await api.stats.surveillance();
-  const p = s.points;
-  const r = s.rank;
   main.append(backLink());
   main.append(h('section', { class: 'card' }, h('h2', {}, 'Your activity'),
     h('div', { class: 'row' }, streakBadge(s.persona.streak, 'noise'), streakBadge(s.baseline.streak, 'scan')),
     h('p', { style: 'margin-top:12px' }, sv.count ? `${plural(sv.count, 'site')} caught pricing by profile: ${sv.flaggedDomains.join(', ')}` : 'No sites caught yet.')));
   main.append(reachCard(s.reach));
-  main.append(h('section', { class: 'card', style: 'margin-top:20px' }, h('h2', {}, 'Your rank'),
-    h('ul', { class: 'list ladder' }, ...r.ladder.map((rk, i) => {
-      const reached = p.total >= rk.min;
-      const current = i === r.index;
-      return h('li', { class: current ? 'current' : '' }, h('span', {}, h('b', {}, reached ? rk.title : '???'), h('br'), h('small', {}, `${fmt(rk.min)} pts`)),
-        current ? h('span', { class: 'pill amber' }, 'Current rank') : reached ? h('span', { class: 'pill mint' }, '✓ Reached') : h('span', { class: 'pill' }, `🔒 ${fmt(rk.min - p.total)} pts to go`));
-    })),
-    h('h3', { style: 'margin-top:16px' }, `${fmt(p.total)} points`),
+  const ps = s.persona;
+  main.append(h('section', { class: 'card', style: 'margin-top:20px' }, h('h2', {}, 'Totals'),
     h('table', {}, h('tbody', {},
-      h('tr', {}, h('td', {}, 'Sites scanned (10 each)'), h('td', {}, fmt(p.fromScans))),
-      h('tr', {}, h('td', {}, 'Sites caught (250 each)'), h('td', {}, fmt(p.fromSurveillance))),
-      h('tr', {}, h('td', {}, 'Tracker sightings in scans (2 each)'), h('td', {}, fmt(p.fromTrackers))),
-      h('tr', {}, h('td', {}, 'Persona pages browsed (10 each)'), h('td', {}, fmt(p.fromPersonaPages)))))));
+      h('tr', {}, h('td', {}, 'Persona pages browsed'), h('td', {}, fmt(ps.pagesVisitedAllTime))),
+      h('tr', {}, h('td', {}, 'Persona sessions'), h('td', {}, fmt(ps.sessionsAllTime))),
+      h('tr', {}, h('td', {}, 'Tracker hits fed'), h('td', {}, fmt(ps.trackersFedAllTime))),
+      h('tr', {}, h('td', {}, 'Sites scanned'), h('td', {}, fmt(s.baseline.sitesScannedAllTime))),
+      h('tr', {}, h('td', {}, 'Tracker sightings in scans'), h('td', {}, fmt(s.trackersSeenAllTime))),
+      h('tr', {}, h('td', {}, 'Sites caught pricing by profile'), h('td', {}, fmt(s.flaggedCount)))))));
 
   const caught = h('section', { class: 'card', style: 'margin-top:20px' }, h('h2', {}, 'Sites caught pricing by profile'));
   if (!sv.count) caught.append(h('p', { class: 'empty' }, 'None yet. Run "Catch price tricks" on shops you suspect, or a baseline scan.'));

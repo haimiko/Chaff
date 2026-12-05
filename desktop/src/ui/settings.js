@@ -39,13 +39,13 @@ async function render() {
     main.append(h('section', { class: 'card signal', style: 'margin-bottom:20px' },
       h('div', { class: 'kicker' }, 'Welcome'), h('h2', { style: 'margin-top:4px' }, 'Chaff is ready'),
       h('p', {}, 'Chaff runs made-up people through browser profiles of its own, so the trackers watching your connection collect noise. It never opens or reads your own browser, and nothing is sent anywhere except the websites the personas visit.'),
-      h('p', {}, 'A good start: turn on background mode below. Once a persona has run, scan your baseline to earn points and unlock more of the cast.'),
+      h('p', {}, 'A good start: turn on background mode below. Six everyday personas are switched on; switch on others under Personas. Once a persona has run, scan your baseline to see what its profile gets shown.'),
       h('a', { href: 'index.html' }, 'Go to the home screen →')));
   }
   const bgStatus = h('div', { class: 'status' });
   main.append(h('section', { class: 'card' },
     h('h2', {}, 'Background mode'),
-    h('p', {}, 'When you have been away from the computer for 2 minutes, Chaff waits a random 5 to 40 minutes and runs one persona, picked from the unlocked ones you have switched on. Sessions keep coming while you are away, up to the daily number below. You can stop a running session from the home screen or the tray. Off by default.'),
+    h('p', {}, 'When you have been away from the computer for 2 minutes, Chaff waits a random 5 to 40 minutes and runs one persona, picked from the ones you have switched on. Sessions keep coming while you are away, up to the daily number below. You can stop a running session from the home screen or the tray. Off by default.'),
     s.idle && s.idle.wayland ? h('div', { class: 'tip' }, 'This is a Wayland session: Chaff may not be able to tell when you are away, so background sessions may never start. You will see a notice if that happens; an X11 session does not have this limit.') : null,
     check('Run personas automatically while I am away', null, bg.enabled, (v) => save({ background: { enabled: v } }, bgStatus)),
     h('div', { class: 'field' }, h('span', {}, 'Sessions per day'), seg('rpd', [[2, '2×'], [5, '5×'], [10, '10×'], [98, '98×']], bg.runsPerDay, (v) => save({ background: { runsPerDay: v } }, bgStatus), !bg.enabled)),
@@ -78,13 +78,13 @@ async function render() {
   const pStatus = h('div', { class: 'status' });
   main.append(h('section', { class: 'card', style: 'margin-top:20px' },
     h('h2', {}, 'Personas'),
-    h('p', {}, 'Switch personas off to keep them out of background mode and the Scatter. The ones marked sensitive browse health, family or money topics, which ad profiles treat as special categories: they stay off until you switch them on.'),
+    h('p', {}, 'You decide what runs: background mode and the Scatter use only the personas switched on here. A fresh install starts with six everyday ones on. The ones marked sensitive browse health, family or money topics, which ad profiles treat as special categories: they are never on unless you switch them on. With every persona off, no session starts.'),
     h('div', { class: 'grid2', style: 'gap:2px 18px' }, ...pl.personas.map((p) => {
       const box = h('input', { type: 'checkbox' });
       box.checked = p.enabled;
-      box.addEventListener('change', async () => { const r = await api.persona.setEnabled(p.id, box.checked); setStatus(pStatus, r.ok ? `${p.name} switched ${r.enabled ? 'on' : 'off'}.` : r.error, r.ok ? 'ok' : 'err'); });
+      box.addEventListener('change', async () => { if (box.checked && !confirmSensitive(p)) { box.checked = false; return; } const r = await api.persona.setEnabled(p.id, box.checked); setStatus(pStatus, r.ok ? `${p.name} switched ${r.enabled ? 'on' : 'off'}.` : r.error, r.ok ? 'ok' : 'err'); });
       return h('label', { class: 'check', style: 'margin:4px 0' }, box, h('span', {}, p.name, p.sensitive ? h('span', { class: 'pill amber', style: 'margin-left:6px' }, 'sensitive') : null,
-        p.unlocked ? null : h('small', { class: 'muted' }, ` (unlocks at ${fmt(p.unlock)} pts)`)));
+        p.defaultOn ? h('small', { class: 'muted' }, ' (on by default)') : null));
     })), pStatus));
 
   // scan persona
@@ -135,7 +135,7 @@ async function render() {
     h('div', { class: 'row' },
       h('button', { onclick: () => api.settings.openDataFolder() }, 'Open folder'),
       h('button', { class: 'danger', onclick: async () => { const r = await api.settings.clearProfiles(); if (r.ok) setStatus(dataStatus, 'Persona browser profiles deleted.', 'ok'); else if (!r.cancelled) setStatus(dataStatus, r.error, 'err'); } }, 'Clear persona browsing data'),
-      h('button', { class: 'danger', onclick: async () => { const r = await api.settings.resetStats(); if (r.ok) setStatus(dataStatus, 'Stats reset.', 'ok'); else if (!r.cancelled) setStatus(dataStatus, r.error, 'err'); } }, 'Reset stats and points')),
+      h('button', { class: 'danger', onclick: async () => { const r = await api.settings.resetStats(); if (r.ok) setStatus(dataStatus, 'Stats reset.', 'ok'); else if (!r.cancelled) setStatus(dataStatus, r.error, 'err'); } }, 'Reset stats')),
     dataStatus));
 }
 

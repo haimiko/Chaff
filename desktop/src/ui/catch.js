@@ -29,7 +29,7 @@ main.classList.add('narrow');
     h('div', { class: 'tile', style: 'box-shadow:none;background:none;padding:0 0 10px' }, h('div', { class: 'ic', html: glyph('radar') }),
       h('div', {}, h('b', {}, 'Catch price tricks'), h('span', {}, 'Shops that price by who you seem to be.'))),
     h('p', {}, 'Some shops change what they show, sometimes the price itself, depending on who they think you are. Paste product pages you suspect, one per line. Each is read by a persona\'s aged profile and by an empty one; a site is flagged when the prices differ by a dollar or more, when it loads a known personalization or dynamic-pricing script, when it says its page varies by cookie, or when its listed and displayed prices disagree.'),
-    h('p', {}, h('small', {}, 'Each newly caught site earns 250 points. No limit on the number of pages.')),
+    h('p', {}, h('small', {}, 'No limit on the number of pages.')),
     d.personas.length ? h('div', { class: 'field' }, h('span', {}, 'Aged profile to use'), sel)
       : h('div', { class: 'tip' }, 'Run a persona first (home screen): the scan needs a profile that has browsed for a while.'),
     h('div', { class: 'field' }, h('span', {}, 'Your own URLs, one per line'), ta),

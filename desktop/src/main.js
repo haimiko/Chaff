@@ -89,13 +89,11 @@ if (!app.requestSingleInstanceLock()) {
     return { ...rest, stopping: cancel.requested };
   }
   function stateSnapshot() {
-    const pts = stats.points();
     return {
       version: app.getVersion(),
       activity: publicActivity(),
       lastResult,
-      points: pts,
-      rank: stats.rankFor(pts.total),
+      personasOn: eligibleNow().length,
       manual: stats.manualStatus(),
       background: scheduler.status(),
       updates: updates.status(),
@@ -148,18 +146,19 @@ if (!app.requestSingleInstanceLock()) {
   }
 
   // ---------- persona runs ----------
-  /** Personas a background session or the Scatter may use: unlocked and switched on. */
+  /** Personas a background session or the Scatter may use: the ones switched on. */
   function eligibleNow() {
     const s = settingsStore.get();
-    return roster.eligible(stats.points().total, (p) => settingsStore.personaOn(p, s));
+    return roster.eligible((p) => settingsStore.personaOn(p, s));
   }
+  const NONE_ON = 'Every persona is switched off: turn on at least one persona.';
 
-  function personaSummary(p, unlocks, counts, weights, ps, s) {
+  function personaSummary(p, counts, weights, ps, s) {
     const live = roster.liveUrls(p.id);
     const h = roster.health(p.id);
     return {
-      id: p.id, name: p.name, icon: p.icon, blurb: p.blurb, unlock: p.unlock, sensitive: !!p.sensitive, enabled: settingsStore.personaOn(p, s),
-      unlocked: unlocks.personas[p.id].unlocked, runs: counts[p.name] || 0, pages: ps.personaPages[p.name] || 0,
+      id: p.id, name: p.name, icon: p.icon, blurb: p.blurb, sensitive: !!p.sensitive, defaultOn: settingsStore.defaultOn(p), enabled: settingsStore.personaOn(p, s),
+      runs: counts[p.name] || 0, pages: ps.personaPages[p.name] || 0,
       trackers: ps.personaTrackers[p.name] || 0, siteCount: live.length, weight: (weights.find((w) => w.id === p.id) || {}).weight || 1,
       strikes: h.live.filter((u) => u.failures).length, removed: h.removed.length, removedSinceAdd: h.removedSinceAdd,
       needsUrl: h.removedSinceAdd >= 2,
@@ -185,8 +184,6 @@ if (!app.requestSingleInstanceLock()) {
   function runPersona(idOrName) {
     const p = roster.get(idOrName);
     if (!p) return { ok: false, error: 'Unknown persona.' };
-    const unlocks = stats.unlockStatus(roster.all());
-    if (!unlocks.personas[p.id].unlocked) return { ok: false, error: `${p.name} unlocks at ${p.unlock.toLocaleString()} points.` };
     if (!settingsStore.personaOn(p)) return { ok: false, error: `${p.name} is switched off. Switch it on in its card first.` };
     if (activity) return { ok: false, error: `Busy: ${activity.label} is running.` };
     if (!stats.chargeManual()) return { ok: false, error: `Daily session cap (${stats.MANUAL_PER_DAY}) reached: try again tomorrow.` };
@@ -197,7 +194,7 @@ if (!app.requestSingleInstanceLock()) {
     if (activity) return { ok: false, error: `Busy: ${activity.label} is running.` };
     if (!linked.anonymousMayStart()) { scheduler.log('skip: a linked session ended less than 30 minutes ago'); return { ok: false, error: 'A linked session ended less than 30 minutes ago; try again a little later.' }; }
     const pool = eligibleNow();
-    if (!pool.length) { scheduler.log('no unlocked, switched-on persona: nothing to run'); return { ok: false, error: 'No persona is both unlocked and switched on.' }; }
+    if (!pool.length) { scheduler.log('every persona is switched off: nothing to run'); return { ok: false, error: NONE_ON }; }
     const p = priority.pickPersona(pool);
     stats.chargeBackground();
     scheduler.log(`starting persona session (${trigger}): ${p.name}`);
@@ -205,8 +202,8 @@ if (!app.requestSingleInstanceLock()) {
   }
 
   function runScatter() {
-    const unlocks = stats.unlockStatus(roster.all());
-    if (!unlocks.scatterUnlocked) return { ok: false, locked: true, error: `The Scatter unlocks at ${stats.SCATTER_UNLOCK.toLocaleString()} points.` };
+    if (activity) return { ok: false, error: `Busy: ${activity.label} is running.` };
+    if (!eligibleNow().length) return { ok: false, error: NONE_ON };
     if (stats.manualStatus().remaining <= 0) return { ok: false, error: 'No daily sessions left: try again tomorrow.' };
     const settings = settingsStore.get();
     return startActivity('scatter', { label: 'The Scatter' }, async ({ log: lg, onProgress, cancel }) => {
@@ -257,7 +254,7 @@ if (!app.requestSingleInstanceLock()) {
     if (activity) return { ok: false, error: `Busy: ${activity.label} is running.` };
     const pool = eligibleNow();
     const persona = personaId ? pool.find((p) => p.id === personaId) : linked.choosePersona(pool);
-    if (!persona) return { ok: false, error: personaId ? 'That persona is locked or switched off.' : 'No persona can run on linked accounts.' };
+    if (!persona) return { ok: false, error: personaId ? 'That persona is switched off.' : 'No persona can run on linked accounts.' };
     const settings = settingsStore.get();
     const pre = linked.precheck(persona, settings);
     if (!pre.ok) return pre;
@@ -421,11 +418,11 @@ if (!app.requestSingleInstanceLock()) {
     handle('app:stop', () => stopActivity());
 
     handle('persona:list', () => {
-      const unlocks = stats.unlockStatus(roster.all());
       const ps = stats.personaStats();
       const weights = priority.allWeights();
       const s = settingsStore.get();
-      return { totalPoints: unlocks.totalPoints, personas: roster.all().map((p) => personaSummary(p, unlocks, ps.personaRunCounts, weights, ps, s)) };
+      const list = roster.all().map((p) => personaSummary(p, ps.personaRunCounts, weights, ps, s));
+      return { personas: list, onCount: list.filter((p) => p.enabled).length };
     });
     handle('persona:run', (id) => runPersona(id));
     handle('persona:set-enabled', (id, on) => {
@@ -451,7 +448,7 @@ if (!app.requestSingleInstanceLock()) {
       return { ok: true, evicted: res.evicted };
     });
 
-    handle('scatter:status', () => ({ ...stats.manualStatus(), unlocked: stats.unlockStatus(roster.all()).scatterUnlocked, pointsNeeded: stats.SCATTER_UNLOCK }));
+    handle('scatter:status', () => ({ ...stats.manualStatus(), personasOn: eligibleNow().length }));
     handle('scatter:run', () => runScatter());
 
     handle('background:run-now', () => runBackgroundSession('app'));
@@ -479,7 +476,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     handle('analyze:open-reports-folder', async () => { await shell.openPath(dataDir('reports')); return { ok: true }; });
 
-    handle('stats:summary', () => ({ ...stats.summary(), rank: stats.rankFor(stats.points().total), manual: stats.manualStatus(), background: scheduler.status() }));
+    handle('stats:summary', () => ({ ...stats.summary(), manual: stats.manualStatus(), background: scheduler.status() }));
     handle('stats:activity', (n) => stats.activity(Number(n) || 50));
     handle('stats:surveillance', () => {
       const sv = stats.surveillance();
@@ -500,14 +497,14 @@ if (!app.requestSingleInstanceLock()) {
     handle('settings:open-data-folder', async () => { await shell.openPath(dataRoot()); return { ok: true }; });
     handle('settings:clear-profiles', async () => {
       if (activity) return { ok: false, error: 'Stop the running activity first.' };
-      const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Delete browsing data', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Delete every persona\'s browser profile?', detail: 'Their cookies, history and site data are erased (each persona starts over as a stranger). Sites, stats and points are kept. This cannot be undone.' });
+      const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Delete browsing data', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Delete every persona\'s browser profile?', detail: 'Their cookies, history and site data are erased (each persona starts over as a stranger). Sites and stats are kept. This cannot be undone.' });
       if (r.response !== 0) return { ok: false, cancelled: true };
       fs.rmSync(path.join(dataRoot(), 'profiles'), { recursive: true, force: true, maxRetries: 5 });
       return { ok: true };
     });
     handle('settings:reset-stats', async () => {
       if (activity) return { ok: false, error: 'Stop the running activity first.' };
-      const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Reset everything', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Reset all stats and points?', detail: 'Points, ranks, streaks, counters and caught sites go back to zero. Saved scan reports and persona profiles are kept. This cannot be undone.' });
+      const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Reset everything', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Reset all stats?', detail: 'Streaks, counters and caught sites go back to zero. Saved scan reports and persona profiles are kept. This cannot be undone.' });
       if (r.response !== 0) return { ok: false, cancelled: true };
       stats.resetAll();
       pushState();
@@ -581,6 +578,13 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
+    // Every persona gets a stored switch: personas an install has already run stay on, the rest
+    // start at the catalogue's defaultOn (sensitive ones off). Choices the user made are kept.
+    try {
+      const ran = stats.personaStats().personaRunCounts || {};
+      const added = settingsStore.settlePersonaChoices(roster.all(), (p) => (ran[p.name] || 0) > 0);
+      if (Object.keys(added).length) log(`Persona switches set: ${Object.entries(added).filter(([, on]) => on).map(([id]) => id).join(', ') || 'none on'}`);
+    } catch (e) { log(`Could not settle persona switches: ${e.message}`); }
     registerIpc();
     installMenu();
     createTray();

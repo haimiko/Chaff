@@ -54,8 +54,11 @@ const GLYPHS = {
   pill: '<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.9 9l4.2 6"/>',
   pram: '<path d="M4 11h14a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6z"/><path d="M11 11V4a7 7 0 0 1 7 7"/><path d="M4 11L2.5 7.5H1"/><circle cx="8" cy="19.5" r="1.6"/><circle cx="15" cy="19.5" r="1.6"/>',
   coin: '<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>',
+  bird: '<path d="M4 13.5C4 9.4 7.1 6 11 6c2.4 0 4 1.4 4.6 3.4L19.5 10l-3.6 1.6c-.3 3.8-3.1 6.4-6.9 6.4H4.5l2.3-2.6C5 14.9 4 14.3 4 13.5z"/><circle cx="12.6" cy="9.2" r=".9"/><path d="M7.5 13.5c2.4 0 4.4-1 5.5-3M9.5 18l-1 3M12.5 17.6l1 3.4"/>',
+  thread: '<path d="M6 4h12M6 20h12M8 4v16M16 4v16"/><path d="M8 7.5l8 2M8 11l8 2M8 14.5l8 2"/><path d="M16 16.5c2.5 0 4 1 4 3.5"/>',
+  saw: '<path d="M15 7L3 12.5V15h12z"/><path d="M15 6h4.5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H15z"/><path d="M17 8.5h1.5v3H17z"/><path d="M3 15l1.5 1.8L6 15l1.5 1.8L9 15l1.5 1.8L12 15l1.5 1.8L15 15"/>',
+  map: '<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/><path d="M5.5 14l2.5-2.5 2.5 1.5 3-3.5 2.5 1.5 2.5-2.5" stroke-dasharray="1.6 1.6"/>',
   question: '<path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"/><circle cx="12" cy="18" r=".9"/>',
-  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   chart: '<path d="M4 20h16"/><rect x="5" y="11" width="3" height="7"/><rect x="10.5" y="6" width="3" height="12"/><rect x="16" y="9" width="3" height="9"/>',
   radar: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/><circle cx="16" cy="9.5" r="1.1"/>',
   mask: '<path d="M3 8c3-2 15-2 18 0 0 5-2 9-5 9-2 0-2.5-2-4-2s-2 2-4 2c-3 0-5-4-5-9z"/><circle cx="8" cy="10.5" r="1.4"/><circle cx="16" cy="10.5" r="1.4"/>',
@@ -66,29 +69,29 @@ function glyph(name, extra = '') {
 }
 const LOGO = '<svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="8" fill="#18212a"/><circle cx="10" cy="21.5" r="2.8" fill="#ffb03b"/><circle cx="14.3" cy="16.6" r="2.2" fill="#e9eee8"/><circle cx="18.3" cy="12.8" r="1.9" fill="#e9eee8"/><circle cx="21.8" cy="9.6" r="1.6" fill="#e9eee8"/><circle cx="24.3" cy="7" r="1.2" fill="#e9eee8"/><circle cx="16.6" cy="21" r="1.4" fill="#e9eee8"/><circle cx="20.5" cy="17.6" r="1.2" fill="#e9eee8"/></svg>';
 
-/* Top bar: brand, rank progress + points, menu. */
-let lastRankTitle = null;
+/* Asks before a sensitive persona is switched on. True to go ahead (always for the others). */
+function confirmSensitive(p) {
+  if (!p || !p.sensitive) return true;
+  return confirm(`${p.name} browses health, family or money topics, which ad profiles treat as special categories. Ads shown to everyone on this connection may start to reflect it.
+
+Switch ${p.name} on?`);
+}
+
+/* Top bar: brand and menu. */
 async function renderTop(opts = {}) {
   let bar = $('#topbar');
   if (!bar) { bar = h('header', { id: 'topbar', class: 'topbar' }); document.body.prepend(bar); }
   bar.innerHTML = '';
   const st = opts.state || await window.chaff.app.state();
-  const r = st.rank;
-  const rankTitle = h('a', { href: 'progress.html', id: 'rankTitle', title: 'Your rank and points' }, r.title);
   bar.append(
     h('div', { class: 'row', style: 'gap:18px' },
-      h('a', { class: 'brand', href: 'index.html', html: `${LOGO}<span>CHAFF</span>` }),
-      h('div', { class: 'rankbox' },
-        h('div', { class: `bar${r.maxed ? ' maxed' : ''}`, title: r.next ? `${fmt(r.next.min - st.points.total)} points to ${r.next.title}` : 'Top rank' }, h('i', { style: `width:${r.progress}%` })),
-        rankTitle, h('span', { class: 'pts', id: 'pts' }, `${fmt(st.points.total)} pts`))),
+      h('a', { class: 'brand', href: 'index.html', html: `${LOGO}<span>CHAFF</span>` })),
     h('div', { class: 'menu', id: 'menu' },
       h('button', { onclick: (e) => { e.stopPropagation(); $('#menu').classList.toggle('open'); } }, 'Menu ▾'),
       h('div', { class: 'menu-list' },
         h('a', { href: 'index.html' }, 'Home'), h('a', { href: 'settings.html' }, 'Settings'), h('a', { href: 'analysis.html' }, 'Analysis'),
-        h('a', { href: 'progress.html' }, 'Progress'), h('a', { href: 'validation.html' }, 'Validation'), h('a', { href: 'linked.html' }, 'Linked accounts'), h('a', { href: 'about.html' }, 'About'), h('a', { href: 'privacy.html' }, 'Privacy'))),
+        h('a', { href: 'progress.html' }, 'Activity'), h('a', { href: 'validation.html' }, 'Validation'), h('a', { href: 'linked.html' }, 'Linked accounts'), h('a', { href: 'about.html' }, 'About'), h('a', { href: 'privacy.html' }, 'Privacy'))),
   );
-  if (lastRankTitle && lastRankTitle !== r.title) rankTitle.classList.add('rank-pop');
-  lastRankTitle = r.title;
   renderSystemNotice(st, bar);
   return st;
 }
@@ -131,7 +134,7 @@ function reachCard(r, style = 'margin-top:20px') {
   return h('section', { class: 'card', style },
     h('div', { class: 'spread' }, h('h2', {}, 'Tracker reach'),
       o.mostlyBlocked ? h('span', { class: 'pill red' }, `${pct(o.blockedShare)} blocked`) : (o.tried ? h('span', { class: 'pill mint' }, `${pct(o.reachedShare)} reached`) : null)),
-    h('p', {}, 'A tracker counts as fed only when its request got an answer. Requests your network stopped (for example a DNS ad filter, a firewall or a blocker) are counted here as blocked and earn nothing.'),
+    h('p', {}, 'A tracker counts as fed only when its request got an answer. Requests your network stopped (for example a DNS ad filter, a firewall or a blocker) are counted here as blocked, not as fed.'),
     r && r.message ? h('p', { class: o.mostlyBlocked ? 'warn' : '' }, r.message) : null,
     h('table', {}, h('tbody', {}, line('All time', o), line('Today', t))));
 }

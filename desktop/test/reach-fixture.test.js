@@ -1,7 +1,7 @@
 'use strict';
 // Tracker reach against a local fixture, in Edge (or Chrome), no internet: a tracker host that
 // refuses connections and one whose name does not resolve (what a DNS ad filter or firewall does)
-// must never be credited: not in the visit's trackers, stats, points, per-persona observations or
+// must never be credited: not in the visit's trackers, stats, per-persona observations or
 // top trackers. They are counted as blocked. The Resource Timing counter, reconciled with failed
 // requests, must agree.
 const { wipe } = require('./setup');
@@ -96,14 +96,14 @@ test('a refused and an unresolved tracker host are counted as blocked and never 
   assert.match(log.join('\n'), /4 of 6 tracker requests blocked by the network/);
   assert.ok(!served.some((x) => /tracker-[ef]/.test(x)), 'nothing reached the fixture for the blocked hosts');
 
-  // Stats, points, observations and top trackers.
+  // Stats, observations and top trackers.
   const ps = stats.personaStats();
   assert.deepEqual(Object.keys(ps.trackerDomainsFed).sort(), ['px.tracker-b.test/collect', 'tracker-a.test']);
   assert.equal(ps.trackersFedAllTime, 2);
   assert.equal(ps.personaTrackers['Reach Fixture'], 2);
   assert.deepEqual(ps.reach, { tried: 6, connected: 2, blocked: 4, other: 0 });
   assert.ok(!stats.summary().persona.topTrackers.some((t) => /tracker-[ef]/.test(t.domain)));
-  assert.equal(stats.points().fromPersonaPages, 20, 'points come from the 2 pages, nothing from blocked trackers');
+  assert.equal(ps.pagesVisitedAllTime, 2, 'the 2 pages are counted, nothing from blocked trackers');
   const obs = roster.observations()[persona.id] || {};
   assert.deepEqual(obs[`${SITE}/`], ['tracker-a.test'], 'landing-page observation holds only the tracker that answered');
 

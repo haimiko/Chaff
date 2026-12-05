@@ -1,6 +1,6 @@
 # Chaff for Windows, macOS and Linux
 
-Chaff buries your real browsing in noise. It runs 26 made-up personas (a beekeeper, an opera buff, a model
+Chaff buries your real browsing in noise. It runs 30 made-up personas (a beekeeper, an opera buff, a model
 rocketeer...) through the installed Microsoft Edge or Google Chrome (Edge first on Windows, Chrome first on
 macOS and Linux), each in its own browser profile, so the trackers and data brokers profiling your connection collect
 interests that are not yours. It can also scan shop pages with a persona's aged profile next to a fresh, empty
@@ -42,16 +42,28 @@ Chaff says background mode can't see idle time there (use "Run a session now").
 
 ## Personas
 
-Two personas are unlocked at the start; the rest unlock with points (points come only from pages actually
-visited, trackers fed, scans and flagged prices). Each persona can be switched off in Settings or its card.
-Three personas cover sensitive subjects (gut health, expecting a baby, day trading): they are labelled
-"sensitive" and stay off until you switch them on.
+All 30 personas are available from the start; there are no points, ranks or unlocks. You decide what runs: every
+persona has its own switch (Settings > Personas, or its card on the home screen), and background mode and the
+Scatter use only the ones switched on. A fresh install starts with six everyday personas on: Sourdough Baker,
+Suburban Homeowner, Plant Parent, Fly Fisher, Stargazer and Chess Regular. Three personas cover sensitive
+subjects (gut health, expecting a baby, day trading): they are labelled "sensitive", are never on by default, and
+switching one on shows a short note first. With every persona off no session starts, and the home screen says to
+turn one on. Manual sessions and the Scatter share a cap of 10 a day; background mode has its own daily number.
+
+Updating from a build that had points: switches you set are kept, personas you were already running stay on,
+and the rest (including the four new personas) start at the defaults above. Points and ranks are no longer shown
+or used; the plain stats (pages, sessions, tracker requests reached and blocked, top tracker domains, per-persona
+pages and trackers, the daily streak) are kept.
+
+The persona catalogue, tracker list and request counter are shared with the other Chaff apps: `../shared/` holds
+the originals and `test/shared-drift.test.js` fails when the copies here (`src/engine/personas.json`,
+`src/engine/tracker-domains.json`, `validation/shared/counter.js`) differ from them.
 
 ## Tracker reach
 
-A tracker is credited (stats, points, per-persona observations, top trackers, scans) only when its request
+A tracker is credited (stats, per-persona observations, top trackers, scans) only when its request
 got an answer. Requests the network stops (a DNS filter answering 0.0.0.0, a refused or timed-out
-connection, a blocker) are counted as blocked and earn nothing. Progress and Validation show how many tracker
+connection, a blocker) are counted as blocked, not as fed. Activity and Validation show how many tracker
 requests were reached vs blocked, overall and today, and say plainly when the network blocks most of them;
 each activity entry carries the session's numbers. Code: `src/engine/reach.js`.
 
@@ -213,7 +225,7 @@ No telemetry, no accounts, no developer server, no IP lookup.
   state and activity log, the profile window and wipe, the session guard and the linked session runner.
 - `src/harness/`: scans (aged vs fresh profile), price extraction, price/tracker analysis.
 - `src/validation/`: level 3 probe, ad reading, probe and seed lists.
-- `src/core/`: data paths, JSON store, settings, stats/points/ranks, updates, and `platform.js` (everything that
+- `src/core/`: data paths, JSON store, settings, stats, updates, and `platform.js` (everything that
   differs between Windows, macOS and Linux: browser order and paths, profile lock, login item and autostart, tray
   images and tray detection, idle detection, wording).
 - `src/ui/`: the pages (plain HTML/CSS/JS, system fonts, strict CSP).

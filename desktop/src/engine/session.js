@@ -322,7 +322,7 @@ async function runPersonaSession(persona, { log = () => {}, onProgress = () => {
 }
 
 /**
- * The Scatter: the session sites of every given persona (the caller passes only unlocked,
+ * The Scatter: the session sites of every given persona (the caller passes only the
  * switched-on ones) shuffled together into one run. Each persona first
  * touched in the run uses one of the day's manual sessions (chargeManual).
  */

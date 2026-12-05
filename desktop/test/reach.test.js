@@ -111,7 +111,7 @@ test('stats: reach is kept overall, today and per persona; the summary carries t
   assert.match(s.reach.message, /blocking 80%/);
   // Blocked requests credit nothing: the fed counters only move with recordPersonaTrackers.
   assert.equal(p.trackersFedAllTime, 0);
-  assert.equal(stats.points().total, 0);
+  assert.equal(p.pagesVisitedAllTime, 0);
 });
 
 test('level 2 verdict: cookie and sync checks become inconclusive when the network blocks most trackers', () => {

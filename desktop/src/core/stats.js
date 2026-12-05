@@ -1,5 +1,6 @@
 'use strict';
-// Every counter the app keeps, plus points, ranks, unlocks and daily budgets derived from them.
+// Every counter the app keeps, plus the daily session budgets. Plain counts only: there are no points,
+// ranks or unlocks (files written by older builds may still hold such fields; they are ignored).
 const { readJson, writeJson, updateJson } = require('./store');
 const { dayKey, streak, addDate } = require('./dates');
 const reach = require('../engine/reach');
@@ -13,17 +14,6 @@ const F_TRACKERS = 'scans/tracker-stats.json';
 const F_SURVEILLANCE = 'scans/surveillance-stats.json';
 
 const MANUAL_PER_DAY = 10;
-const SCATTER_UNLOCK = 10000;
-
-const RANKS = [
-  { min: 0, title: 'Static' },
-  { min: 1500, title: 'Background Hum' },
-  { min: 3750, title: 'Smoke Screen' },
-  { min: 7500, title: 'Decoy Flock' },
-  { min: 15000, title: 'Chaff Cloud' },
-  { min: 30000, title: 'Signal Lost' },
-];
-
 const PERSONA_DEFAULTS = {
   pagesVisitedAllTime: 0, sessionsAllTime: 0, trackersFedAllTime: 0,
   activatedPersonas: [], activityDates: [], personaRunCounts: {}, personaPages: {}, personaTrackers: {},
@@ -133,35 +123,6 @@ function flagDomain(domain, reason) {
   return isNew;
 }
 
-// ---- points, ranks, unlocks ----
-function points() {
-  const b = baselineStats();
-  const sv = surveillance();
-  const t = trackerStats();
-  const p = personaStats();
-  const fromScans = 10 * b.sitesScannedAllTime;
-  const fromSurveillance = 250 * sv.flaggedDomains.length;
-  const fromTrackers = 2 * t.trackersSeenAllTime;
-  const fromPersonaPages = 10 * p.pagesVisitedAllTime;
-  return { total: fromScans + fromSurveillance + fromTrackers + fromPersonaPages, fromScans, fromSurveillance, fromTrackers, fromPersonaPages };
-}
-
-function rankFor(total) {
-  let i = 0;
-  for (let k = 0; k < RANKS.length; k++) if (total >= RANKS[k].min) i = k;
-  const cur = RANKS[i];
-  const next = RANKS[i + 1] || null;
-  const progress = next ? Math.min(100, Math.round(((total - cur.min) / (next.min - cur.min)) * 100)) : 100;
-  return { index: i, title: cur.title, min: cur.min, next, progress, maxed: !next, ladder: RANKS };
-}
-
-function unlockStatus(personas) {
-  const total = points().total;
-  const out = {};
-  for (const p of personas) out[p.id] = { unlocked: total >= p.unlock, pointsNeeded: p.unlock };
-  return { totalPoints: total, personas: out, scatterUnlocked: total >= SCATTER_UNLOCK, scatterPointsNeeded: SCATTER_UNLOCK };
-}
-
 // ---- activity log (shown in the app) ----
 function activityList() { const l = readJson(F_ACTIVITY, []); return Array.isArray(l) ? l : []; }
 function logActivity(kind, text, extra = {}) {
@@ -181,7 +142,6 @@ function summary() {
     baseline: { ...b, streak: streak(b.activityDates) },
     trackersSeenAllTime: trackerStats().trackersSeenAllTime,
     flaggedCount: surveillance().flaggedDomains.length,
-    points: points(),
   };
 }
 
@@ -195,6 +155,6 @@ module.exports = {
   personaStats, recordPersonaPages, recordPersonaTrackers, recordReach, recordPersonaRun,
   manualStatus, chargeManual, backgroundCountToday, chargeBackground,
   baselineStats, recordSiteScanned, recordScanRun, trackerStats, addTrackersSeen, surveillance, flagDomain,
-  points, rankFor, unlockStatus, logActivity, activity, summary, resetAll,
-  RANKS, MANUAL_PER_DAY, SCATTER_UNLOCK, streak,
+  logActivity, activity, summary, resetAll,
+  MANUAL_PER_DAY, streak,
 };

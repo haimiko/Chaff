@@ -100,11 +100,14 @@ test('level 1: safe-link rules, credits and stats match what was actually visite
   assert.equal(ps.personaPages.Fixture, manifest.expected.pagesVisited);
   const fed = Object.values(manifest.expected.trackersFedPerPage).reduce((a, b) => a + b, 0);
   assert.equal(ps.personaTrackers.Fixture, fed, 'trackers fed = distinct tracker keys per page');
-  assert.equal(stats.points().total, manifest.expected.points);
+  assert.equal(ps.trackersFedAllTime, fed);
 });
 
+/** Pages and trackers credited so far: must not move for a page that fails or is a challenge. */
+function credited() { const p = stats.personaStats(); return { pages: p.pagesVisitedAllTime, trackers: p.trackersFedAllTime }; }
+
 test('level 1: an HTTP 500 page is a strike and credits nothing', async () => {
-  const before = stats.points().total;
+  const before = credited();
   const state = session.prepareContext(ctx);
   const log = [];
   const r = await session.visit(ctx, state, persona, `${SITE}/broken`, { log: (l) => log.push(l), cancel: { requested: false }, settings: { ...settings.get(), arriveViaSearch: false } });
@@ -112,11 +115,11 @@ test('level 1: an HTTP 500 page is a strike and credits nothing', async () => {
   assert.equal(r.pagesLoaded, 0);
   assert.match(r.error, /HTTP 500/);
   assert.match(log.join('\n'), /strike 1\/3/);
-  assert.equal(stats.points().total, before);
+  assert.deepEqual(credited(), before);
 });
 
 test('level 1: a challenge page is skipped, never solved, and dropped after 3 strikes', async () => {
-  const before = stats.points().total;
+  const before = credited();
   const log = [];
   let last;
   for (let i = 0; i < 3; i++) {
@@ -128,5 +131,5 @@ test('level 1: a challenge page is skipped, never solved, and dropped after 3 st
   }
   assert.match(log.join('\n'), /removed from Fixture/);
   assert.ok(!srv.requests.some((q) => q.path.startsWith('/challenge/solve')), 'the challenge form was never submitted');
-  assert.equal(stats.points().total, before, 'no points for a challenge page');
+  assert.deepEqual(credited(), before, 'nothing credited for a challenge page');
 });

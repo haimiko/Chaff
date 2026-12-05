@@ -25,7 +25,7 @@ const ARGS = {
   'persona:run': ['no-such-persona'],
   'persona:health': ['beekeeper'],
   'persona:add-url': ['beekeeper', 'https://app-check.example/'],
-  'persona:set-enabled': ['beekeeper', true],
+  'persona:set-enabled': ['beekeeper', false],
   'scan:run': [{ mode: 'baseline', save: false }],
   'analyze:open-report': ['not-a-report.json'],
   'stats:activity': [5],
@@ -81,8 +81,16 @@ const ARGS = {
     if (!st.trayReady) problems.push('tray icon was not created');
     else console.log('tray: created');
 
-    // Make the activity channels refuse instead of opening a browser.
-    await win.evaluate(() => window.chaff.settings.set({ personaEnabled: { 'sourdough-baker': false, 'suburban-homeowner': false } }));
+    // Make the activity channels refuse instead of opening a browser: every persona switched off.
+    const offCount = await win.evaluate(async () => {
+      const { personas } = await window.chaff.persona.list();
+      await window.chaff.settings.set({ personaEnabled: Object.fromEntries(personas.map((p) => [p.id, false])) });
+      return (await window.chaff.persona.list()).onCount;
+    });
+    if (offCount !== 0) problems.push(`${offCount} persona(s) still on after switching all off`);
+    const refused = await win.evaluate(() => window.chaff.background.runNow());
+    if (!refused || refused.ok || !/turn on at least one persona/i.test(refused.error || '')) problems.push(`background session with every persona off: ${JSON.stringify(refused)}`);
+    else console.log('all personas off: sessions refused');
     const channels = preloadChannels();
     for (const ch of channels) {
       const [group, name] = ch.split(':');

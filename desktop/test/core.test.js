@@ -97,7 +97,9 @@ test('settings: persona switches accept booleans for safe ids only', () => {
   assert.deepEqual(s.personaEnabled, { 'gut-health': true, 'fly-fisher': false });
   assert.equal(settings.personaOn({ id: 'gut-health', sensitive: true }, s), true);
   assert.equal(settings.personaOn({ id: 'day-trader', sensitive: true }, s), false, 'sensitive personas default to off');
-  assert.equal(settings.personaOn({ id: 'beekeeper' }, s), true, 'others default to on');
+  assert.equal(settings.personaOn({ id: 'beekeeper', defaultOn: false }, s), false, 'others default to their defaultOn');
+  assert.equal(settings.personaOn({ id: 'stargazer', defaultOn: true }, s), true, 'others default to their defaultOn');
+  assert.equal(settings.personaOn({ id: 'day-trader', sensitive: true, defaultOn: true }, s), false, 'sensitive personas are never on by default');
   assert.equal(settings.personaOn({ id: 'fly-fisher' }, s), false);
 });
 

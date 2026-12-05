@@ -115,12 +115,9 @@ function allSites() {
   return set;
 }
 
-/**
- * Personas a run may use: unlocked at the given points total and switched on in settings
- * (sensitive personas are off by default). Pure, so it is easy to test.
- */
-function eligible(totalPoints, isOn) {
-  return shipped.filter((p) => totalPoints >= p.unlock && isOn(p));
+/** Personas a run may use: the ones switched on in settings. Pure, so it is easy to test. */
+function eligible(isOn) {
+  return shipped.filter((p) => isOn(p));
 }
 
 module.exports = {

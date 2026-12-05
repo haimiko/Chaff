@@ -101,10 +101,13 @@ test('summary: running before day 3, fail or inconclusive by day 7, not started 
   assert.equal(probe.summarize(st(7, 1)).verdict, 'inconclusive (too few ads)');
 });
 
-test('study personas: unlocked, switched on, with seeds, most-run first, at most 3', () => {
+test('study personas: switched on, with seeds, most-run first, at most 3', () => {
   const on = (p) => settings.personaOn(p);
-  assert.deepEqual(probe.choosePersonas(roster.eligible(0, on)).sort(), ['sourdough-baker', 'suburban-homeowner']);
-  assert.equal(probe.choosePersonas(roster.eligible(1e9, on)).length, 3);
+  const only = (ids) => (p) => ids.includes(p.id);
+  assert.deepEqual(probe.choosePersonas(roster.eligible(only(['sourdough-baker', 'suburban-homeowner']))).sort(), ['sourdough-baker', 'suburban-homeowner']);
+  assert.equal(probe.choosePersonas(roster.eligible(() => true)).length, 3);
+  assert.ok(probe.choosePersonas(roster.eligible(on)).length <= 3);
+  assert.deepEqual(probe.choosePersonas(roster.eligible(() => false)), []);
   assert.equal(probe.slotFor(new Date(2026, 0, 2, 9)), '2026-01-02-am');
   assert.equal(probe.slotFor(new Date(2026, 0, 2, 15)), '2026-01-02-pm');
 });

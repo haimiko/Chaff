@@ -101,7 +101,7 @@ async function wipeAll() {
 function saveCheck(id, label, note) { return state.saveCheck(id, label, note); }
 function activity(id) { return state.activity(id); }
 
-/** A persona for a linked session: unlocked, switched on, not sensitive. */
+/** A persona for a linked session: switched on, not sensitive. */
 function choosePersona(eligible) {
   const ok = (eligible || []).filter((p) => !run.personaRefusal(p));
   return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;

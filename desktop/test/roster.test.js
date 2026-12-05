@@ -10,11 +10,15 @@ const roster = require('../src/engine/roster');
 const priority = require('../src/engine/priority');
 const store = require('../src/core/store');
 const settings = require('../src/core/settings');
-const { personas } = require('../src/engine/personas.json');
+const catalogue = require('../src/engine/personas.json');
+const { personas } = catalogue;
+const DEFAULT_ON = ['chess-regular', 'fly-fisher', 'plant-parent', 'sourdough-baker', 'stargazer', 'suburban-homeowner'];
 
 test.beforeEach(() => wipe());
 
-test('personas.json: unique ids/names, valid urls, glyphs exist, no device fields', () => {
+test('personas.json: schema v3, unique ids/names, valid urls, glyphs exist, no unlock or device fields', () => {
+  assert.equal(catalogue.version, 3);
+  assert.equal(personas.length, 30);
   const ids = new Set(); const names = new Set();
   const commonJs = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'common.js'), 'utf8');
   for (const p of personas) {
@@ -24,11 +28,14 @@ test('personas.json: unique ids/names, valid urls, glyphs exist, no device field
     assert.ok(p.urls.length >= 10, `${p.id} has too few sites`);
     for (const u of p.urls) assert.equal(new URL(u).protocol, 'https:');
     assert.ok(p.searches.length >= 3);
-    assert.ok(Number.isInteger(p.unlock) && p.unlock >= 0);
+    assert.deepEqual(Object.keys(p).sort(), ['blurb', 'defaultOn', 'emoji', 'icon', 'id', 'name', 'searches', 'sensitive', 'urls'], `${p.id} keys`);
+    assert.equal(typeof p.sensitive, 'boolean');
+    assert.equal(typeof p.defaultOn, 'boolean');
+    assert.ok(!(p.sensitive && p.defaultOn), `${p.id}: a sensitive persona is never on by default`);
     assert.ok(new RegExp(`\\n\\s+${p.icon}: '`).test(commonJs), `glyph ${p.icon} missing for ${p.id}`);
     for (const k of ['viewport', 'userAgent', 'platform']) assert.ok(!(k in p), `${p.id} must not carry ${k}`);
   }
-  assert.ok(personas.filter((p) => p.unlock === 0).length >= 2, 'at least two starters so background mode has a choice');
+  assert.deepEqual(personas.filter((p) => p.defaultOn).map((p) => p.id).sort(), DEFAULT_ON);
 });
 
 test('sensitive personas exist, are flagged and are off by default', () => {
@@ -96,16 +103,46 @@ test('allSites covers shipped and added sites (discovery never reuses one)', () 
   assert.ok(all.has('wikipedia.org'));
 });
 
-test('eligible: honours unlock points and the on/off switches', () => {
+test('eligible: exactly the personas switched on; fresh install = the six defaultOn ones', () => {
   const on = (p) => settings.personaOn(p);
-  assert.deepEqual(roster.eligible(0, on).map((p) => p.id).sort(), ['sourdough-baker', 'suburban-homeowner']);
-  const all = roster.eligible(1e9, on);
-  assert.ok(!all.some((p) => p.sensitive), 'sensitive personas stay out until switched on');
-  settings.set({ personaEnabled: { 'gut-health': true, 'sourdough-baker': false } });
-  const ids = roster.eligible(1e9, on).map((p) => p.id);
-  assert.ok(ids.includes('gut-health'));
+  assert.deepEqual(roster.eligible(on).map((p) => p.id).sort(), DEFAULT_ON);
+  settings.set({ personaEnabled: { 'gut-health': true, 'sourdough-baker': false, birder: true } });
+  const ids = roster.eligible(on).map((p) => p.id);
+  assert.ok(ids.includes('gut-health') && ids.includes('birder'));
   assert.ok(!ids.includes('sourdough-baker'));
-  assert.ok(!roster.eligible(0, on).some((p) => p.id === 'gut-health'), 'switched on but still locked');
+  settings.set({ personaEnabled: Object.fromEntries(personas.map((p) => [p.id, false])) });
+  assert.deepEqual(roster.eligible(on), [], 'every persona off: nothing may run');
+});
+
+test('persona switches: fresh install gets the defaults, an existing install keeps its choices', () => {
+  // Fresh: nothing stored, nothing run.
+  let added = settings.settlePersonaChoices(personas, () => false);
+  assert.equal(Object.keys(added).length, 30);
+  assert.deepEqual(Object.entries(settings.get().personaEnabled).filter(([, v]) => v).map(([k]) => k).sort(), DEFAULT_ON);
+  assert.deepEqual(settings.settlePersonaChoices(personas, () => true), {}, 'settling again changes nothing');
+
+  // Existing install from the points era: beekeeper and gut-health switched on by hand, sourdough-baker
+  // switched off, opera-buff ran (it was in use), day-trader ran once while on and then was left alone.
+  wipe();
+  settings.set({ personaEnabled: { beekeeper: true, 'gut-health': true, 'sourdough-baker': false } });
+  const ran = new Set(['opera-buff', 'beekeeper', 'day-trader']);
+  added = settings.settlePersonaChoices(personas, (p) => ran.has(p.id));
+  const s = settings.get();
+  const isOn = (id) => settings.personaOn(personas.find((p) => p.id === id), s);
+  assert.equal(isOn('beekeeper'), true, 'own choice kept');
+  assert.equal(isOn('gut-health'), true, 'own choice kept, sensitive too');
+  assert.equal(isOn('sourdough-baker'), false, 'own choice kept over defaultOn');
+  assert.equal(isOn('opera-buff'), true, 'a persona the install was running keeps running');
+  assert.equal(isOn('day-trader'), false, 'a sensitive persona is never switched on for the user');
+  for (const id of ['birder', 'bike-tourer', 'woodworker', 'quilter']) assert.equal(isOn(id), false, `${id} is new: off`);
+  for (const id of ['stargazer', 'plant-parent', 'chess-regular', 'fly-fisher']) assert.equal(isOn(id), true, `${id} is defaultOn`);
+  assert.ok(!('beekeeper' in added) && !('sourdough-baker' in added));
+});
+
+test('a persona added to the catalogue later starts off unless defaultOn', () => {
+  const later = [{ id: 'new-one', sensitive: false, defaultOn: false }, { id: 'new-two', sensitive: false, defaultOn: true }, { id: 'new-sens', sensitive: true, defaultOn: true }];
+  assert.deepEqual(settings.missingChoices(later, {}, () => false), { 'new-one': false, 'new-two': true, 'new-sens': false });
+  for (const p of later) assert.equal(settings.personaOn(p), p.id === 'new-two');
 });
 
 test('priority: weight = 1 + min(overlap with priority trackers, 5)', () => {

@@ -94,6 +94,23 @@
     ],
     "day-trader": [
       "finance"
+    ],
+    "birder": [
+      "birding",
+      "cameras-optics",
+      "outdoors"
+    ],
+    "bike-tourer": [
+      "cycling",
+      "camping",
+      "travel"
+    ],
+    "woodworker": [
+      "woodworking",
+      "tools"
+    ],
+    "quilter": [
+      "sewing-quilting"
     ]
   },
   "domains": {
@@ -319,6 +336,23 @@
       "trading",
       "brokerage",
       "invest"
+    ],
+    "birding": [
+      "birding",
+      "birdwatch",
+      "bird feeder",
+      "birdseed"
+    ],
+    "woodworking": [
+      "woodworking",
+      "lumber",
+      "chisel",
+      "table saw"
+    ],
+    "sewing-quilting": [
+      "quilt",
+      "fabric",
+      "sewing"
     ]
   }
 }

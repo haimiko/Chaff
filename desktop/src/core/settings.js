@@ -12,7 +12,7 @@ const DEFAULTS = {
   arriveViaSearch: true, // sometimes reach a site through a real search on the engine instead of typing its address
   discovery: true,
   searchEngine: 'bing', // bing | duckduckgo
-  personaEnabled: {}, // id -> boolean; missing = default (sensitive personas off, the rest on)
+  personaEnabled: {}, // id -> boolean, the user's own switch per persona; missing = the catalogue's defaultOn
   scan: { personaId: '' }, // persona whose aged profile a price scan compares against a fresh one ('' = most used)
   updates: { autoCheck: false }, // check GitHub releases for a new version (download and install only on click)
   validation: { probeEnabled: false }, // level 3 retargeting probe, twice a day
@@ -77,10 +77,35 @@ function set(patch) {
   return writeJson('settings.json', sanitize(cur));
 }
 
-/** Is a persona switched on? Sensitive personas are off until the user turns them on. */
+/** A persona's switch when the user has not set it: the catalogue's defaultOn. Sensitive personas never. */
+function defaultOn(persona) { return !!persona.defaultOn && !persona.sensitive; }
+
+/** Is a persona switched on? */
 function personaOn(persona, s = get()) {
   const v = s.personaEnabled[persona.id];
-  return typeof v === 'boolean' ? v : !persona.sensitive;
+  return typeof v === 'boolean' ? v : defaultOn(persona);
 }
 
-module.exports = { get, set, personaOn, DEFAULTS, RUNS_PER_DAY, migrate };
+/**
+ * Switches to store for personas that have none yet (pure). A persona that has already run keeps
+ * running (an existing install keeps what it was using); any other starts at its defaultOn, so a
+ * fresh install starts with the catalogue's defaults and personas new to an install start off
+ * unless defaultOn. Sensitive personas are never switched on here. Choices the user made are kept.
+ */
+function missingChoices(personas, stored, hasRun) {
+  const out = {};
+  for (const p of personas) {
+    if (typeof (stored || {})[p.id] === 'boolean') continue;
+    out[p.id] = !p.sensitive && (!!p.defaultOn || !!hasRun(p));
+  }
+  return out;
+}
+
+/** Store a switch for every persona that has none (run at startup). Returns what was added. */
+function settlePersonaChoices(personas, hasRun) {
+  const add = missingChoices(personas, get().personaEnabled, hasRun);
+  if (Object.keys(add).length) set({ personaEnabled: add });
+  return add;
+}
+
+module.exports = { get, set, personaOn, defaultOn, missingChoices, settlePersonaChoices, DEFAULTS, RUNS_PER_DAY, migrate };

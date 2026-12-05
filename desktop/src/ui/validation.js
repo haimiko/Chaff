@@ -77,7 +77,7 @@ async function level4Card() {
 function devCard() {
   return h('section', { class: 'card', style: 'margin-top:20px' },
     h('div', { class: 'kicker' }, 'Levels 1 and 2 · for developers'), h('h2', { style: 'margin-top:4px' }, 'Engine checks'),
-    h('p', {}, 'Level 1 runs with every build: a local test site with made-up tracker addresses checks that every tracker request is counted exactly, by two independent counters, and that the link-safety, site-health and points rules hold. Level 2 runs before a release: three real persona sessions with a separate network capture, checking that the counts agree, that tracker IDs stick between runs and that ad networks sync IDs for the noise profile. Both are run from the source code (npm test, npm run validate:live).'));
+    h('p', {}, 'Level 1 runs with every build: a local test site with made-up tracker addresses checks that every tracker request is counted exactly, by two independent counters, and that the link-safety, site-health and credit rules hold. Level 2 runs before a release: three real persona sessions with a separate network capture, checking that the counts agree, that tracker IDs stick between runs and that ad networks sync IDs for the noise profile. Both are run from the source code (npm test, npm run validate:live).'));
 }
 
 (async () => {

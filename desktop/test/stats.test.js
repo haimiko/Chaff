@@ -1,5 +1,5 @@
 'use strict';
-// points, ranks, unlocks, streaks, daily budgets, flagged sites, reset
+// plain counters, streaks, daily budgets, flagged sites, reset; no points, ranks or unlocks
 const { wipe } = require('./setup');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,29 +9,40 @@ const store = require('../src/core/store');
 
 test.beforeEach(() => wipe());
 
-test('points: 10/page, 10/site scanned, 250/caught site, 2/tracker sighting; nothing for sending reports', () => {
+test('no points, ranks or unlocks: the stats module has none of them', () => {
+  for (const k of ['points', 'rankFor', 'unlockStatus', 'RANKS', 'SCATTER_UNLOCK']) assert.equal(stats[k], undefined, k);
   stats.recordPersonaPages('Beekeeper', 3);
   stats.recordSiteScanned();
-  stats.recordSiteScanned();
-  stats.addTrackersSeen(7);
   stats.flagDomain('shop.example', { signals: ['price_gap'] });
-  const p = stats.points();
-  assert.equal(p.fromPersonaPages, 30);
-  assert.equal(p.fromScans, 20);
-  assert.equal(p.fromTrackers, 14);
-  assert.equal(p.fromSurveillance, 250);
-  assert.equal(p.total, 314);
-  assert.ok(!('fromReports' in p));
+  const sum = stats.summary();
+  assert.ok(!('points' in sum) && !('rank' in sum));
+  assert.equal(sum.persona.pagesVisitedAllTime, 3);
+  assert.equal(sum.baseline.sitesScannedAllTime, 1);
+  assert.equal(sum.flaggedCount, 1);
   assert.equal(typeof stats.recordSent, 'undefined', 'report sending was removed');
 });
 
-test('points are only credited for pages actually visited (0 pages credits nothing)', () => {
+test('points, rank or unlock data stored by an older build is ignored on load', () => {
+  store.writeJson('engine/persona-stats.json', { pagesVisitedAllTime: 12, sessionsAllTime: 2, points: 4321, rank: 'Smoke Screen', unlocks: { beekeeper: true }, totalPoints: 4321 });
+  store.writeJson('scans/baseline-stats.json', { sitesScannedAllTime: 4, scanRunsAllTime: 1, activityDates: [], points: 40 });
+  store.writeJson('settings.json', { background: { enabled: true }, points: 99, rank: 3, unlocked: ['beekeeper'], scatterUnlocked: true });
+  const sum = stats.summary();
+  assert.equal(sum.persona.pagesVisitedAllTime, 12);
+  assert.equal(sum.persona.sessionsAllTime, 2);
+  assert.equal(sum.baseline.sitesScannedAllTime, 4);
+  assert.ok(!('points' in sum) && !('rank' in sum));
+  const s = require('../src/core/settings').get();
+  assert.equal(s.background.enabled, true);
+  for (const k of ['points', 'rank', 'unlocked', 'scatterUnlocked']) assert.ok(!(k in s), k);
+});
+
+test('only pages actually visited are counted (0 pages counts nothing)', () => {
   stats.recordPersonaPages('Beekeeper', 0);
   stats.recordPersonaTrackers('Beekeeper', []);
   const ps = stats.personaStats();
   assert.equal(ps.pagesVisitedAllTime, 0);
+  assert.equal(ps.trackersFedAllTime, 0);
   assert.deepEqual(ps.activatedPersonas, []);
-  assert.equal(stats.points().total, 0);
 });
 
 test('persona stats: per-persona pages, trackers, runs and today counters', () => {
@@ -52,32 +63,6 @@ test('persona stats: per-persona pages, trackers, runs and today counters', () =
 test('today counters roll over on a new day', () => {
   store.writeJson('engine/persona-stats.json', { ...stats.personaStats(), today: { day: '2000-01-01', pages: 50, sessions: 4, trackers: 9 } });
   assert.equal(stats.personaStats().today.pages, 0);
-});
-
-test('ranks: thresholds and progress', () => {
-  assert.equal(stats.rankFor(0).title, 'Static');
-  assert.equal(stats.rankFor(1499).title, 'Static');
-  assert.equal(stats.rankFor(1500).title, 'Background Hum');
-  assert.equal(stats.rankFor(3750).title, 'Smoke Screen');
-  assert.equal(stats.rankFor(7500).title, 'Decoy Flock');
-  assert.equal(stats.rankFor(15000).title, 'Chaff Cloud');
-  const top = stats.rankFor(99999);
-  assert.equal(top.title, 'Signal Lost');
-  assert.equal(top.maxed, true);
-  assert.equal(stats.rankFor(750).progress, 50);
-});
-
-test('unlocks: personas and the Scatter by points', () => {
-  const personas = [{ id: 'a', unlock: 0 }, { id: 'b', unlock: 100 }];
-  let u = stats.unlockStatus(personas);
-  assert.equal(u.personas.a.unlocked, true);
-  assert.equal(u.personas.b.unlocked, false);
-  assert.equal(u.scatterUnlocked, false);
-  stats.recordPersonaPages('X', 1000); // 10,000 points
-  u = stats.unlockStatus(personas);
-  assert.equal(u.personas.b.unlocked, true);
-  assert.equal(u.scatterUnlocked, true);
-  assert.equal(stats.SCATTER_UNLOCK, 10000);
 });
 
 test('daily budgets: manual sessions capped at 10, background counted', () => {
@@ -116,7 +101,8 @@ test('resetAll zeroes counters and keeps file shapes valid', () => {
   stats.flagDomain('a.example', {});
   stats.logActivity('persona', 'x');
   stats.resetAll();
-  assert.equal(stats.points().total, 0);
+  assert.equal(stats.personaStats().pagesVisitedAllTime, 0);
+  assert.equal(stats.surveillance().flaggedDomains.length, 0);
   assert.deepEqual(stats.activity(), []);
   stats.logActivity('persona', 'after reset');
   assert.equal(stats.activity().length, 1);

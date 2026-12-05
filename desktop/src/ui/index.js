@@ -40,7 +40,7 @@ function build() {
       h('a', { href: 'baseline.html', id: 'tileBaseline', class: 'tile', style: 'color:inherit;text-decoration:none' },
         h('div', { class: 'ic', html: glyph('chart') }), h('div', {}, h('b', {}, 'Scan your baseline'), h('span', {}, 'Shops and travel sites in a persona\'s aged profile next to a stranger: prices, trackers, caching.'))),
       h('a', { href: 'catch.html', id: 'tileCatch', class: 'tile', style: 'color:inherit;text-decoration:none' },
-        h('div', { class: 'ic', html: glyph('radar') }), h('div', {}, h('b', {}, 'Catch price tricks'), h('span', {}, 'Point the scanner at shops you suspect of pricing by profile. Each catch earns bonus points.')))),
+        h('div', { class: 'ic', html: glyph('radar') }), h('div', {}, h('b', {}, 'Catch price tricks'), h('span', {}, 'Point the scanner at shops you suspect of pricing by profile.')))),
     h('div', { id: 'activityBox', class: 'card', style: 'display:none' },
       h('div', { class: 'spread' }, h('b', { id: 'actLabel' }, ''), h('button', { id: 'stopBtn', onclick: stop }, 'Stop')),
       h('div', { class: 'prog' }, h('i', { id: 'progBar' })), h('div', { class: 'status', id: 'actStatus' })),
@@ -50,7 +50,8 @@ function build() {
   main.append(h('section', { class: 'card', style: 'margin-top:22px' },
     h('div', { class: 'spread' }, h('div', {}, h('div', { class: 'kicker' }, 'Put on a persona'), h('h2', { style: 'margin-top:4px' }, 'The cast')),
       h('div', { class: 'status', id: 'budgetLine' })),
-    h('p', {}, 'Pick one to run a session now: it opens its own browser and reads 5 to 8 sites in its niche, with a pause between each. Points unlock more of the cast.'),
+    h('p', {}, 'Pick one to run a session now: it opens its own browser and reads 5 to 8 sites in its niche, with a pause between each. Each persona has its own switch: background mode and the Scatter use only the ones switched on.'),
+    h('div', { class: 'tip', id: 'noneOn', style: 'display:none;margin-bottom:10px' }, 'Every persona is switched off, so no session can start. Turn on at least one persona: pick one below, or use Settings › Personas.'),
     h('div', { class: 'status', id: 'personaStatus' }),
     h('div', { class: 'roster', id: 'roster' })));
   // scatter
@@ -84,7 +85,8 @@ function renderState() {
   bgBtn.textContent = bg.enabled ? 'Background mode: on' : 'Turn on background mode';
   bgBtn.className = bg.enabled ? '' : 'accent';
   const next = bg.nextAt ? ` Next session around ${new Date(bg.nextAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : '';
-  setStatus($('#bgLine'), bg.enabled
+  if (bg.enabled && state.personasOn === 0) setStatus($('#bgLine'), 'Background mode is on, but every persona is switched off: turn on at least one persona.', 'err');
+  else setStatus($('#bgLine'), bg.enabled
     ? `Background mode runs up to ${bg.runsPerDay} sessions a day after you have been away 2 minutes. ${bg.countToday} today.${next}${bg.inActiveHours ? '' : ' (Outside your active hours.)'}`
     : 'Background mode is off: personas only run when you start them.');
   $('#budgetLine').textContent = `${state.manual.sessionsToday}/${state.manual.maxSessionsPerDay} sessions used today`;
@@ -147,14 +149,10 @@ function renderRoster() {
   const box = $('#roster');
   if (!box || !personas.length) return;
   const a = state.activity;
-  box.replaceChildren(...personas.map((p, i) => {
+  $('#noneOn').style.display = personas.some((p) => p.enabled) ? 'none' : '';
+  box.replaceChildren(...personas.map((p) => {
     const running = a && a.personaId === p.id;
-    const cls = ['pt', p.unlocked ? `r${Math.min(p.runs, 3)}` : 'locked', running ? 'running' : ''].join(' ');
-    if (!p.unlocked) {
-      return h('button', { class: cls, disabled: true, title: `Unlocks at ${fmt(p.unlock)} points (you have ${fmt(state.points.total)})` },
-        h('div', { class: 'gl', html: glyph('question') + `<span class="lockbadge">${glyph('lock', 'stroke-width="2.4"')}</span>` }),
-        h('span', {}, i < 5 ? p.name : '???'), h('small', { class: 'muted' }, `🔒 ${fmt(p.unlock)} pts`));
-    }
+    const cls = ['pt', `r${Math.min(p.runs, 3)}`, running ? 'running' : ''].join(' ');
     return h('button', { class: `${cls}${p.enabled ? '' : ' off'}`, disabled: !!a && !running, onclick: () => openModal(p.id), title: p.enabled ? '' : 'Switched off: background mode and the Scatter skip it' },
       h('div', { class: 'gl', html: glyph(p.icon) }), h('span', {}, running ? 'Stop' : p.name),
       h('small', { class: 'muted' }, !p.enabled ? 'off' : p.runs ? plural(p.runs, 'run') : 'not run yet'),
@@ -179,13 +177,14 @@ async function openModal(id) {
   } }, `Run ${p.name}`);
   if (state.activity || !p.enabled) runBtn.disabled = true;
   const onBox = h('input', { type: 'checkbox', checked: p.enabled, onchange: async () => {
+    if (onBox.checked && !confirmSensitive(p)) { onBox.checked = false; return; }
     const r = await api.persona.setEnabled(id, onBox.checked);
     if (r && r.ok) { await loadRoster(); openModal(id); }
   } });
   const enableRow = h('label', { class: 'check', style: 'margin-top:10px' }, onBox, h('span', {}, h('b', {}, p.enabled ? 'Switched on' : 'Switched off'),
     h('small', {}, p.sensitive
-      ? 'Sensitive: this persona browses health, family or money topics that ad profiles treat as special categories. It stays off until you switch it on.'
-      : 'When off, background mode and the Scatter never pick it and it cannot be run.')));
+      ? 'Sensitive: this persona browses health, family or money topics that ad profiles treat as special categories. It is never on unless you switch it on.'
+      : `When off, background mode and the Scatter never pick it and it cannot be run.${p.defaultOn ? ' On by default.' : ''}`)));
   const urlIn = h('input', { type: 'url', placeholder: 'https://a-site-in-this-niche.example/' });
   const addStatus = h('div', { class: 'status' });
   const addBtn = h('button', { onclick: async () => {
@@ -224,14 +223,13 @@ async function renderScatter() {
   const card = $('#scatterCard');
   const btn = $('#scatterBtn');
   const a = state.activity;
-  card.classList.toggle('locked', !s.unlocked);
   card.classList.toggle('running', !!a && a.kind === 'scatter');
   if (a && a.kind === 'scatter') { btn.textContent = a.stopping ? 'Stopping...' : 'Stop'; btn.disabled = a.stopping; } else {
     btn.textContent = 'Scatter';
-    btn.disabled = !s.unlocked || s.remaining <= 0 || !!a;
+    btn.disabled = !s.personasOn || s.remaining <= 0 || !!a;
   }
-  btn.title = s.unlocked ? '' : `Unlocks at ${fmt(s.pointsNeeded)} points`;
-  setStatus($('#scatterStatus'), s.unlocked ? `${s.sessionsToday}/${s.maxSessionsPerDay} daily sessions used` : `🔒 ${fmt(s.pointsNeeded)} pts`);
+  btn.title = s.personasOn ? '' : 'Turn on at least one persona first';
+  setStatus($('#scatterStatus'), s.personasOn ? `${s.sessionsToday}/${s.maxSessionsPerDay} daily sessions used` : 'Every persona is switched off');
 }
 async function scatterClick() {
   if (state.activity && state.activity.kind === 'scatter') { await stop(); return; }

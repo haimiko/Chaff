@@ -11,14 +11,14 @@ main.classList.add('narrow');
       h('div', { class: 'illus' }, h('div', { class: 'profile-card' }, h('b', {}, 'Household profile'), h('div', { class: 'tagrow' },
         h('span', {}, 'beekeeping'), h('span', {}, 'opera'), h('span', {}, 'narrowboats'), h('span', {}, 'ham radio'), h('span', {}, 'bonsai'))))),
     h('section', { class: 'card', style: 'margin-top:16px' }, h('div', { class: 'kicker' }, 'What'), h('h2', {}, 'A cast of people who are not you'),
-      h('p', {}, 'Chaff keeps 26 made-up personas, each with its own interests, its own list of sites and its own browser profile that builds up cookies and history over time. A session opens one persona\'s browser, reads 5 to 8 of its sites, scrolls and lingers like a reader, and follows a couple of ordinary links on each. It never clicks ads, logs in or fills forms. Now and then a persona finds a new site in its niche and keeps it.'),
+      h('p', {}, 'Chaff keeps 30 made-up personas, each with its own interests, its own list of sites and its own browser profile that builds up cookies and history over time. A session opens one persona\'s browser, reads 5 to 8 of its sites, scrolls and lingers like a reader, and follows a couple of ordinary links on each. It never clicks ads, logs in or fills forms. Now and then a persona finds a new site in its niche and keeps it.'),
       h('div', { class: 'illus' }, h('div', { class: 'urlbar' }, h('span', { class: 'cycle' }, ...urls.map((u) => h('div', {}, `https://${u}`)))))),
     h('section', { class: 'card', style: 'margin-top:16px' }, h('div', { class: 'kicker' }, 'How'), h('h2', {}, 'Using Chaff'),
       h('ol', {},
         h('li', {}, h('b', {}, 'Turn on background mode. '), 'While you are away, Chaff runs personas on its own, up to the number of sessions a day you pick. The tray icon shows when one is running, and you can stop it from there.'),
-        h('li', {}, h('b', {}, 'Scan your baseline. '), 'See which trackers follow a persona\'s aged profile and whether shops show it different prices than a stranger. Each scanned site earns points.'),
-        h('li', {}, h('b', {}, 'Catch price tricks. '), 'Point the scanner at shops you suspect; each one caught earns 250 points.'),
-        h('li', {}, h('b', {}, 'Unlock the cast. '), 'Points unlock personas you can run yourself, up to 10 sessions a day, and at 10,000 points the Scatter, which shuffles every persona into one long run.'),
+        h('li', {}, h('b', {}, 'Scan your baseline. '), 'See which trackers follow a persona\'s aged profile and whether shops show it different prices than a stranger.'),
+        h('li', {}, h('b', {}, 'Catch price tricks. '), 'Point the scanner at shops you suspect; every site caught is listed under Activity.'),
+        h('li', {}, h('b', {}, 'Pick the cast. '), 'Every persona has its own switch. Six everyday ones are on at the start; switch on any of the others, run one yourself (up to 10 sessions a day), or start the Scatter, which shuffles every switched-on persona into one long run.'),
         h('li', {}, h('b', {}, 'Let the scans steer the noise. '), 'Analysis finds trackers that follow only aged profiles; personas whose sites load those same trackers are then picked more often.'))),
     h('section', { class: 'card', style: 'margin-top:16px' }, h('h2', {}, 'Free and local'), h('p', {}, 'Chaff has no account, no server and no telemetry. Found a problem? ', h('a', { href: 'https://github.com/haimiko/Chaff/issues', target: '_blank', rel: 'noopener' }, 'Report an issue'), '.')));
   await renderFooter();

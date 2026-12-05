@@ -31,7 +31,6 @@ function personaPicker(d) {
     h('p', {}, `Chaff opens ${d.builtInCount} shop and travel searches (shuffled, up to 20 page pairs per run) in two browsers side by side: the aged profile of one of your personas, with the cookies and history its sessions built up, and a brand-new empty one. It records the prices each sees, the trackers that load, and whether the site says its answer depends on cookies. Pages that show a bot check are noted and skipped. Your own browser is never used.`),
     d.personas.length ? h('div', { class: 'field' }, h('span', {}, 'Aged profile to use'), sel)
       : h('div', { class: 'tip' }, 'Run a persona first (home screen): the scan needs a profile that has browsed for a while.'),
-    h('p', {}, h('small', {}, 'Each site scanned earns 10 points, each tracker sighting 2.')),
     h('label', { class: 'check' }, saveBox, h('span', {}, h('b', {}, 'Save results'), h('br'), h('small', {}, 'Writes a report (and screenshots of any page that gets flagged) to the reports folder, so Analysis can compare runs.'))),
     h('div', { class: 'row', style: 'margin-top:8px' }, btn, status)));
   await renderFooter();

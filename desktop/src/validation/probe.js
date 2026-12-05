@@ -48,7 +48,7 @@ function lists() {
 
 function slotFor(d = new Date()) { return `${dayKey(d)}-${d.getHours() < 14 ? 'am' : 'pm'}`; }
 
-/** Choose the study's personas: switched-on, unlocked ones with a seed list, most-used first. */
+/** Choose the study's personas: switched-on ones with a seed list, most-used first. */
 function choosePersonas(eligible) {
   const runs = stats.personaStats().personaRunCounts;
   return eligible.filter((p) => (retailerSeeds.seeds[p.id] || []).length)
@@ -211,7 +211,7 @@ async function seedPersona(id, settings, { log, cancel, tick }) {
 /**
  * One validation run: 'seed', 'probe' or 'cycle' (seed if not yet done today, then probe).
  * @param {{settings:object, log:Function, onProgress:Function, cancel:{requested:boolean}, personas:object[]}} o
- *   personas: the personas currently unlocked and switched on
+ *   personas: the personas currently switched on
  */
 async function runCycle(what, o) {
   const { settings, log = () => {}, onProgress = () => {}, cancel = { requested: false } } = o;
@@ -219,7 +219,7 @@ async function runCycle(what, o) {
   const eligibleIds = new Set((o.personas || []).map((p) => p.id));
   if (!state.study) {
     const ids = choosePersonas(o.personas || []);
-    if (!ids.length) return { ok: false, error: 'No unlocked, switched-on persona has a retailer seed list.' };
+    if (!ids.length) return { ok: false, error: 'No switched-on persona has a retailer seed list.' };
     state.study = { startedAt: new Date().toISOString(), startDay: dayKey(), personas: ids };
     log(`Validation study started with ${ids.join(', ')}.`);
   }
@@ -310,7 +310,7 @@ function status() {
 function precheck(eligible) {
   const state = loadState();
   const ids = state.study ? state.study.personas.filter((id) => eligible.some((p) => p.id === id)) : choosePersonas(eligible);
-  return ids.length ? { ok: true } : { ok: false, error: 'No unlocked, switched-on persona has a retailer seed list.' };
+  return ids.length ? { ok: true } : { ok: false, error: 'No switched-on persona has a retailer seed list.' };
 }
 
 function reset() { saveState({ ...STATE_DEFAULTS }); return { ok: true }; }
