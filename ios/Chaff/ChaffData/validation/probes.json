@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "note": "Validation level 3 (retargeting probe). seeds: product and category pages on retailers that retarget, visited once a day by the seeded personas. probes: ad-carrying pages both profiles load twice a day. Ads are reduced to the advertiser's domain read from the ad link; ad links are never requested or clicked.",
+  "seeds": {
+    "woodworker": ["https://www.rockler.com/clamps", "https://www.woodcraft.com/collections/hand-planes"],
+    "beekeeper": ["https://www.mannlakeltd.com/beekeeping-supplies/", "https://www.brushymountainbeefarm.com/"],
+    "sourdough-baker": ["https://shop.kingarthurbaking.com/equipment/bakeware", "https://www.williams-sonoma.com/shop/bakeware/"],
+    "synth-collector": ["https://www.sweetwater.com/c510--Synthesizers", "https://www.perfectcircuit.com/"],
+    "fly-fisher": ["https://www.orvis.com/fly-rods", "https://www.trouts.com/"]
+  },
+  "probes": [
+    "https://www.allrecipes.com/",
+    "https://www.simplyrecipes.com/",
+    "https://www.huffpost.com/",
+    "https://www.independent.co.uk/",
+    "https://www.usatoday.com/"
+  ],
+  "advertisers": {
+    "woodcraft.com": "woodworking", "rockler.com": "woodworking", "highlandwoodworking.com": "woodworking",
+    "mannlakeltd.com": "beekeeping", "brushymountainbeefarm.com": "beekeeping", "betterbee.com": "beekeeping",
+    "kingarthurbaking.com": "baking", "williams-sonoma.com": "baking", "surlatable.com": "baking",
+    "sweetwater.com": "synths", "perfectcircuit.com": "synths", "reverb.com": "synths",
+    "orvis.com": "fly fishing", "trouts.com": "fly fishing", "cabelas.com": "fly fishing"
+  },
+  "keywords": {
+    "woodworking": ["woodwork", "lumber", "router", "sawmill"],
+    "beekeeping": ["beekeep", "apiar", "hive"],
+    "baking": ["baking", "bakery", "flour"],
+    "synths": ["synth", "modular"],
+    "fly fishing": ["flyfish", "fly-fish", "angler", "tackle"]
+  },
+  "personaInterest": {
+    "woodworker": "woodworking", "beekeeper": "beekeeping", "sourdough-baker": "baking", "synth-collector": "synths", "fly-fisher": "fly fishing"
+  }
+}

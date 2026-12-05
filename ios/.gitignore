@@ -1,0 +1,14 @@
+# Xcode build output and per-user state
+build/
+DerivedData/
+*.xcresult
+xcuserdata/
+*.xcuserstate
+*.dSYM/
+*.dSYM.zip
+# Built apps (attached to releases, not committed)
+dist/
+*.ipa
+# Logs from VM builds
+*.log
+.DS_Store

@@ -1,0 +1,896 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		18BD9419652E17EC9404171E = {
+			fileRef = 41E7919940D828DC675FFDD5;
+			isa = PBXBuildFile;
+		};
+		1AB76873C81749E9C8847F06 = {
+			fileRef = 65AF81F4B817BBE847EA43D3;
+			isa = PBXBuildFile;
+		};
+		1AF9A4EB128C27720033137F = {
+			fileRef = 7F436AE2B576F83EF3A389BE;
+			isa = PBXBuildFile;
+		};
+		1E9F220E63B8517FCBB67C32 = {
+			fileRef = 7234D2FA9D79BF56C667E10A;
+			isa = PBXBuildFile;
+		};
+		2215FEB3F852798A025DB64F = {
+			fileRef = 35638740EF0A156B20F7B87F;
+			isa = PBXBuildFile;
+		};
+		25FD2C1F1C26ABB47708B246 = {
+			fileRef = 1703FB5DBFF5FBA97E9AAD24;
+			isa = PBXBuildFile;
+		};
+		3294ED230CBBBE419DF2ADEA = {
+			fileRef = B2995E9D23F4F61E93BB5EE3;
+			isa = PBXBuildFile;
+		};
+		32D662A7790AC29E098AF16D = {
+			fileRef = BD18174356F06CFFFA078639;
+			isa = PBXBuildFile;
+		};
+		3DC024011AB915EDE88988B1 = {
+			fileRef = 0D4DDAB44093AD457463C487;
+			isa = PBXBuildFile;
+		};
+		3EBF3DC02BDEEA7EA98D2E23 = {
+			fileRef = 647A1F63C134B30A2397925D;
+			isa = PBXBuildFile;
+		};
+		4154FC298C1FC5C6D8F69EEC = {
+			fileRef = FC849AFD1DC73F94A258D2AF;
+			isa = PBXBuildFile;
+		};
+		41832E6B5D794E5607941EAB = {
+			fileRef = 4FA59CFF2B03D56894E50961;
+			isa = PBXBuildFile;
+		};
+		52854804261711496A3006A1 = {
+			fileRef = 94A75D97C6BC99DE5CC2217D;
+			isa = PBXBuildFile;
+		};
+		53C9047A5976A5BAFF39EBD0 = {
+			fileRef = 30F0F1E53DF6819A9D157EB5;
+			isa = PBXBuildFile;
+		};
+		5E19F1462505B9DAE6357A36 = {
+			fileRef = 953E2B86483C332626EB283E;
+			isa = PBXBuildFile;
+		};
+		5FF12D3BB31F1B2890EDBAF2 = {
+			fileRef = 54897D1D271360B6C986FDEB;
+			isa = PBXBuildFile;
+		};
+		6189937F166ACD41367679D5 = {
+			fileRef = 2A8811FB47B7786EA8C9CC05;
+			isa = PBXBuildFile;
+		};
+		67F2DDBA945B25FCED4E19CD = {
+			fileRef = 9C44D874C25DDDB9B29D3BC9;
+			isa = PBXBuildFile;
+		};
+		680F7E96A93308092DCE5087 = {
+			fileRef = 92BAC04EA06BBE63F26B7275;
+			isa = PBXBuildFile;
+		};
+		73F1BC38C16A21506D3B80A7 = {
+			fileRef = 3ABC4F0BD441A0F0DE80DADE;
+			isa = PBXBuildFile;
+		};
+		7619294BDEE951DB0F42D687 = {
+			fileRef = A2ED08BC42F4E1C5CCEF2466;
+			isa = PBXBuildFile;
+		};
+		7CBD92AC4CF8ED26CAF75EC3 = {
+			fileRef = 8C8A3199BEDF760EFE4A6157;
+			isa = PBXBuildFile;
+		};
+		9B6CA8BFC96A20767E13799A = {
+			fileRef = 0D57F391D0F7EA918E35509A;
+			isa = PBXBuildFile;
+		};
+		9BEA5082795E2389D677BA9A = {
+			fileRef = AF7AFF22E2C176CDB925591D;
+			isa = PBXBuildFile;
+		};
+		A588928CCC3680911FCC1CD8 = {
+			fileRef = 68D23D18FCDB10D48134B9C5;
+			isa = PBXBuildFile;
+		};
+		A950ECCE354765F04CBBFD33 = {
+			fileRef = E866114B6C51DB6BF7D66E3D;
+			isa = PBXBuildFile;
+		};
+		B547814A47525D11EE4F6AF3 = {
+			fileRef = 8A8E58890ADF070E25542DD5;
+			isa = PBXBuildFile;
+		};
+		B80983973B42FF62FF8B7071 = {
+			fileRef = AF19FBD2F5262B3A8F74BE89;
+			isa = PBXBuildFile;
+		};
+		B81A7F7C76BA6180599979ED = {
+			fileRef = A591DE032BA88EBB1DDA5D54;
+			isa = PBXBuildFile;
+		};
+		C1D4A70B97A6A2EEEAD5EF99 = {
+			fileRef = D38CB115DA8CF0AF8217084F;
+			isa = PBXBuildFile;
+		};
+		C24E8061D411D0468E43B974 = {
+			fileRef = E1B739E3398B5C4D5855CDB0;
+			isa = PBXBuildFile;
+		};
+		CC0EA3FF0FBF82D54E1706F1 = {
+			fileRef = F1AF483E37086C12302A4052;
+			isa = PBXBuildFile;
+		};
+		CD85B4490591B5753C015EC2 = {
+			fileRef = 63A92A5AA6713D9B98BBCF7C;
+			isa = PBXBuildFile;
+		};
+		CF72A16890AA35C3B2FB278D = {
+			fileRef = DF157182222629FB489BB936;
+			isa = PBXBuildFile;
+		};
+		DE62DCDD8F5413D396E72DBA = {
+			fileRef = 75C3F04F012D2E2ABF598FC2;
+			isa = PBXBuildFile;
+		};
+		E0BAEEA9C95E33846DA61F74 = {
+			fileRef = 56260CD150CCCCDA40D9B5E7;
+			isa = PBXBuildFile;
+		};
+		E1615F8C6E5683CE773C1830 = {
+			fileRef = DF4DD43A6FC2282067D26BDC;
+			isa = PBXBuildFile;
+		};
+		EE4CC043564CE5CCF6D39692 = {
+			fileRef = 023CCB499C483B0E49C9D8F6;
+			isa = PBXBuildFile;
+		};
+		EFCA9D13AF5F41ABB423CF13 = {
+			fileRef = 8DBC040273EB85C89856ADA3;
+			isa = PBXBuildFile;
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3B65C6CA568394394072A38D = {
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			isa = PBXContainerItemProxy;
+			proxyType = 1;
+			remoteGlobalIDString = B0D7FB32A2616DB0C4AE52D9;
+			remoteInfo = Chaff;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		00474A23E8657F6F65FB96D3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		023CCB499C483B0E49C9D8F6 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			path = ChaffData;
+			sourceTree = "<group>";
+		};
+		0D4DDAB44093AD457463C487 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ToolsView.swift;
+			sourceTree = "<group>";
+		};
+		0D57F391D0F7EA918E35509A = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Fakes.swift;
+			sourceTree = "<group>";
+		};
+		1703FB5DBFF5FBA97E9AAD24 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Rules.swift;
+			sourceTree = "<group>";
+		};
+		2A8811FB47B7786EA8C9CC05 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Catalog.swift;
+			sourceTree = "<group>";
+		};
+		30F0F1E53DF6819A9D157EB5 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Linked.swift;
+			sourceTree = "<group>";
+		};
+		35638740EF0A156B20F7B87F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = MigrationTests.swift;
+			sourceTree = "<group>";
+		};
+		3ABC4F0BD441A0F0DE80DADE = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		41E7919940D828DC675FFDD5 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = UrlsAndRulesTests.swift;
+			sourceTree = "<group>";
+		};
+		4FA59CFF2B03D56894E50961 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LiveValidation.swift;
+			sourceTree = "<group>";
+		};
+		54897D1D271360B6C986FDEB = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = PriceCheck.swift;
+			sourceTree = "<group>";
+		};
+		56260CD150CCCCDA40D9B5E7 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Common.swift;
+			sourceTree = "<group>";
+		};
+		63A92A5AA6713D9B98BBCF7C = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = AppModel.swift;
+			sourceTree = "<group>";
+		};
+		647A1F63C134B30A2397925D = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Migration.swift;
+			sourceTree = "<group>";
+		};
+		65AF81F4B817BBE847EA43D3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ActivityView.swift;
+			sourceTree = "<group>";
+		};
+		68D23D18FCDB10D48134B9C5 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Browser.swift;
+			sourceTree = "<group>";
+		};
+		7234D2FA9D79BF56C667E10A = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = RunsTests.swift;
+			sourceTree = "<group>";
+		};
+		75C3F04F012D2E2ABF598FC2 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LedgerAndPlannerTests.swift;
+			sourceTree = "<group>";
+		};
+		7F436AE2B576F83EF3A389BE = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = PlatformTests.swift;
+			sourceTree = "<group>";
+		};
+		8A8E58890ADF070E25542DD5 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = AssetsTests.swift;
+			sourceTree = "<group>";
+		};
+		8C8A3199BEDF760EFE4A6157 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Validation.swift;
+			sourceTree = "<group>";
+		};
+		8DBC040273EB85C89856ADA3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = WebViewBrowser.swift;
+			sourceTree = "<group>";
+		};
+		92BAC04EA06BBE63F26B7275 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Planner.swift;
+			sourceTree = "<group>";
+		};
+		94A75D97C6BC99DE5CC2217D = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = State.swift;
+			sourceTree = "<group>";
+		};
+		953E2B86483C332626EB283E = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Engine.swift;
+			sourceTree = "<group>";
+		};
+		9C44D874C25DDDB9B29D3BC9 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SettingsView.swift;
+			sourceTree = "<group>";
+		};
+		A2ED08BC42F4E1C5CCEF2466 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = HomeView.swift;
+			sourceTree = "<group>";
+		};
+		A591DE032BA88EBB1DDA5D54 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = PersonasView.swift;
+			sourceTree = "<group>";
+		};
+		AF19FBD2F5262B3A8F74BE89 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = EngineTests.swift;
+			sourceTree = "<group>";
+		};
+		AF7AFF22E2C176CDB925591D = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			path = Fixture;
+			sourceTree = "<group>";
+		};
+		B2995E9D23F4F61E93BB5EE3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Urls.swift;
+			sourceTree = "<group>";
+		};
+		BC977E5791CEBC3C7FF1AF22 = {
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			isa = PBXFileReference;
+			path = Chaff.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		BD18174356F06CFFFA078639 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Runs.swift;
+			sourceTree = "<group>";
+		};
+		D38CB115DA8CF0AF8217084F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = FixtureServer.swift;
+			sourceTree = "<group>";
+		};
+		D86019025D6148E6E84DDBDD = {
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			isa = PBXFileReference;
+			path = ChaffTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		DF157182222629FB489BB936 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ChaffApp.swift;
+			sourceTree = "<group>";
+		};
+		DF4DD43A6FC2282067D26BDC = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Ledger.swift;
+			sourceTree = "<group>";
+		};
+		E1B739E3398B5C4D5855CDB0 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = WebKitTests.swift;
+			sourceTree = "<group>";
+		};
+		E866114B6C51DB6BF7D66E3D = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LinkedSignInView.swift;
+			sourceTree = "<group>";
+		};
+		F1AF483E37086C12302A4052 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = StateLinkedPriceValidationTests.swift;
+			sourceTree = "<group>";
+		};
+		FC849AFD1DC73F94A258D2AF = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = WatchView.swift;
+			sourceTree = "<group>";
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		184A3D3AC0D7ED7B182F4110 = {
+			buildActionMask = 2147483647;
+			files = (
+			);
+			isa = PBXFrameworksBuildPhase;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F95508156930C50D66CE133E = {
+			buildActionMask = 2147483647;
+			files = (
+			);
+			isa = PBXFrameworksBuildPhase;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0CDDD63A84DB6F76F64E612A = {
+			children = (
+				68D23D18FCDB10D48134B9C5,
+				2A8811FB47B7786EA8C9CC05,
+				953E2B86483C332626EB283E,
+				DF4DD43A6FC2282067D26BDC,
+				30F0F1E53DF6819A9D157EB5,
+				647A1F63C134B30A2397925D,
+				92BAC04EA06BBE63F26B7275,
+				54897D1D271360B6C986FDEB,
+				1703FB5DBFF5FBA97E9AAD24,
+				BD18174356F06CFFFA078639,
+				94A75D97C6BC99DE5CC2217D,
+				B2995E9D23F4F61E93BB5EE3,
+				8C8A3199BEDF760EFE4A6157,
+			);
+			isa = PBXGroup;
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		2AC8BA37DAC32D5437812408 = {
+			children = (
+				BC977E5791CEBC3C7FF1AF22,
+				D86019025D6148E6E84DDBDD,
+			);
+			isa = PBXGroup;
+			name = Products;
+			sourceTree = "<group>";
+		};
+		47367D5499FD0A6CA91C0A42 = {
+			children = (
+				65AF81F4B817BBE847EA43D3,
+				DF157182222629FB489BB936,
+				56260CD150CCCCDA40D9B5E7,
+				A2ED08BC42F4E1C5CCEF2466,
+				E866114B6C51DB6BF7D66E3D,
+				A591DE032BA88EBB1DDA5D54,
+				9C44D874C25DDDB9B29D3BC9,
+				0D4DDAB44093AD457463C487,
+				FC849AFD1DC73F94A258D2AF,
+			);
+			isa = PBXGroup;
+			path = UI;
+			sourceTree = "<group>";
+		};
+		8A2934BF8E67675297A3835F = {
+			children = (
+				C88BBE061A58C1C1DDBBEE5B,
+				FFD6FDAE051AEE1DC96D5CA9,
+				2AC8BA37DAC32D5437812408,
+			);
+			isa = PBXGroup;
+			sourceTree = "<group>";
+		};
+		BAB136A730FEF667F0DB7846 = {
+			children = (
+				63A92A5AA6713D9B98BBCF7C,
+				4FA59CFF2B03D56894E50961,
+				8DBC040273EB85C89856ADA3,
+			);
+			isa = PBXGroup;
+			path = Platform;
+			sourceTree = "<group>";
+		};
+		C88BBE061A58C1C1DDBBEE5B = {
+			children = (
+				0CDDD63A84DB6F76F64E612A,
+				BAB136A730FEF667F0DB7846,
+				47367D5499FD0A6CA91C0A42,
+				023CCB499C483B0E49C9D8F6,
+				3ABC4F0BD441A0F0DE80DADE,
+				00474A23E8657F6F65FB96D3,
+			);
+			isa = PBXGroup;
+			path = Chaff;
+			sourceTree = "<group>";
+		};
+		FFD6FDAE051AEE1DC96D5CA9 = {
+			children = (
+				8A8E58890ADF070E25542DD5,
+				AF19FBD2F5262B3A8F74BE89,
+				0D57F391D0F7EA918E35509A,
+				D38CB115DA8CF0AF8217084F,
+				75C3F04F012D2E2ABF598FC2,
+				35638740EF0A156B20F7B87F,
+				7F436AE2B576F83EF3A389BE,
+				7234D2FA9D79BF56C667E10A,
+				F1AF483E37086C12302A4052,
+				41E7919940D828DC675FFDD5,
+				E1B739E3398B5C4D5855CDB0,
+				AF7AFF22E2C176CDB925591D,
+			);
+			isa = PBXGroup;
+			path = ChaffTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8F99A3C87533F840AB9CB7DC = {
+			buildConfigurationList = 4D6346FF775A838FCC257FC7;
+			buildPhases = (
+				898EF0A2DB898F1891B8E272,
+				F95508156930C50D66CE133E,
+				29C27052166B89BB45C71A44,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8640045A420DADFD50F02C33,
+			);
+			isa = PBXNativeTarget;
+			name = ChaffTests;
+			productName = ChaffTests;
+			productReference = D86019025D6148E6E84DDBDD;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B0D7FB32A2616DB0C4AE52D9 = {
+			buildConfigurationList = 756FA098615B70CFF83321E6;
+			buildPhases = (
+				E619FD91F7807FBFE25AE60E,
+				184A3D3AC0D7ED7B182F4110,
+				22EF4D5156DF8BFEACA23EFA,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			isa = PBXNativeTarget;
+			name = Chaff;
+			productName = Chaff;
+			productReference = BC977E5791CEBC3C7FF1AF22;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 = {
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					8F99A3C87533F840AB9CB7DC = {
+						TestTargetID = B0D7FB32A2616DB0C4AE52D9;
+					};
+				};
+			};
+			buildConfigurationList = A1806D8FE767B99D399E13F3;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			isa = PBXProject;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 8A2934BF8E67675297A3835F;
+			productRefGroup = 2AC8BA37DAC32D5437812408;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B0D7FB32A2616DB0C4AE52D9,
+				8F99A3C87533F840AB9CB7DC,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		22EF4D5156DF8BFEACA23EFA = {
+			buildActionMask = 2147483647;
+			files = (
+				EE4CC043564CE5CCF6D39692,
+				73F1BC38C16A21506D3B80A7,
+			);
+			isa = PBXResourcesBuildPhase;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		29C27052166B89BB45C71A44 = {
+			buildActionMask = 2147483647;
+			files = (
+				9BEA5082795E2389D677BA9A,
+			);
+			isa = PBXResourcesBuildPhase;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		898EF0A2DB898F1891B8E272 = {
+			buildActionMask = 2147483647;
+			files = (
+				B547814A47525D11EE4F6AF3,
+				B80983973B42FF62FF8B7071,
+				9B6CA8BFC96A20767E13799A,
+				C1D4A70B97A6A2EEEAD5EF99,
+				DE62DCDD8F5413D396E72DBA,
+				2215FEB3F852798A025DB64F,
+				1AF9A4EB128C27720033137F,
+				1E9F220E63B8517FCBB67C32,
+				CC0EA3FF0FBF82D54E1706F1,
+				18BD9419652E17EC9404171E,
+				C24E8061D411D0468E43B974,
+			);
+			isa = PBXSourcesBuildPhase;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E619FD91F7807FBFE25AE60E = {
+			buildActionMask = 2147483647;
+			files = (
+				A588928CCC3680911FCC1CD8,
+				6189937F166ACD41367679D5,
+				5E19F1462505B9DAE6357A36,
+				E1615F8C6E5683CE773C1830,
+				53C9047A5976A5BAFF39EBD0,
+				3EBF3DC02BDEEA7EA98D2E23,
+				680F7E96A93308092DCE5087,
+				5FF12D3BB31F1B2890EDBAF2,
+				25FD2C1F1C26ABB47708B246,
+				32D662A7790AC29E098AF16D,
+				52854804261711496A3006A1,
+				3294ED230CBBBE419DF2ADEA,
+				7CBD92AC4CF8ED26CAF75EC3,
+				CD85B4490591B5753C015EC2,
+				41832E6B5D794E5607941EAB,
+				EFCA9D13AF5F41ABB423CF13,
+				1AB76873C81749E9C8847F06,
+				CF72A16890AA35C3B2FB278D,
+				E0BAEEA9C95E33846DA61F74,
+				7619294BDEE951DB0F42D687,
+				A950ECCE354765F04CBBFD33,
+				B81A7F7C76BA6180599979ED,
+				67F2DDBA945B25FCED4E19CD,
+				3DC024011AB915EDE88988B1,
+				4154FC298C1FC5C6D8F69EEC,
+			);
+			isa = PBXSourcesBuildPhase;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8640045A420DADFD50F02C33 = {
+			isa = PBXTargetDependency;
+			target = B0D7FB32A2616DB0C4AE52D9;
+			targetProxy = 3B65C6CA568394394072A38D;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		12763AD9994B8528AB51539A = {
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Chaff/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.chaff.ios;
+				PRODUCT_NAME = Chaff;
+			};
+			isa = XCBuildConfiguration;
+			name = Debug;
+		};
+		39154615E8711211266FF32E = {
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.chaff.ios.tests;
+				PRODUCT_NAME = ChaffTests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Chaff.app/Chaff";
+			};
+			isa = XCBuildConfiguration;
+			name = Debug;
+		};
+		4339B1DD3D21FA35E8452183 = {
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Chaff/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.chaff.ios;
+				PRODUCT_NAME = Chaff;
+			};
+			isa = XCBuildConfiguration;
+			name = Release;
+		};
+		6AFE22E70BE079CBB63426F8 = {
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CHAFF_BUILD_ROOT = "/private/tmp/chaff-ios";
+				CHAFF_BUILD_ROOT_SHORT = "/tmp/chaff-ios";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEPLOYMENT_POSTPROCESSING = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-fdebug-prefix-map=$(CHAFF_BUILD_ROOT)=/chaff",
+					"-ffile-prefix-map=$(CHAFF_BUILD_ROOT)=/chaff",
+					"-fdebug-prefix-map=$(CHAFF_BUILD_ROOT_SHORT)=/chaff",
+					"-ffile-prefix-map=$(CHAFF_BUILD_ROOT_SHORT)=/chaff",
+				);
+				OTHER_SWIFT_FLAGS = (
+					"$(inherited)",
+					"-debug-prefix-map",
+					"$(CHAFF_BUILD_ROOT)=/chaff",
+					"-file-prefix-map",
+					"$(CHAFF_BUILD_ROOT)=/chaff",
+					"-debug-prefix-map",
+					"$(CHAFF_BUILD_ROOT_SHORT)=/chaff",
+					"-file-prefix-map",
+					"$(CHAFF_BUILD_ROOT_SHORT)=/chaff",
+				);
+				SDKROOT = iphoneos;
+				STRIP_INSTALLED_PRODUCT = YES;
+				STRIP_STYLE = all;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			isa = XCBuildConfiguration;
+			name = Release;
+		};
+		C1F1DC4DFC5322CCEAFD5174 = {
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.chaff.ios.tests;
+				PRODUCT_NAME = ChaffTests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Chaff.app/Chaff";
+			};
+			isa = XCBuildConfiguration;
+			name = Release;
+		};
+		D48F58F8CA231B2301441318 = {
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CHAFF_BUILD_ROOT = "/private/tmp/chaff-ios";
+				CHAFF_BUILD_ROOT_SHORT = "/tmp/chaff-ios";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-fdebug-prefix-map=$(CHAFF_BUILD_ROOT)=/chaff",
+					"-ffile-prefix-map=$(CHAFF_BUILD_ROOT)=/chaff",
+					"-fdebug-prefix-map=$(CHAFF_BUILD_ROOT_SHORT)=/chaff",
+					"-ffile-prefix-map=$(CHAFF_BUILD_ROOT_SHORT)=/chaff",
+				);
+				OTHER_SWIFT_FLAGS = (
+					"$(inherited)",
+					"-debug-prefix-map",
+					"$(CHAFF_BUILD_ROOT)=/chaff",
+					"-file-prefix-map",
+					"$(CHAFF_BUILD_ROOT)=/chaff",
+					"-debug-prefix-map",
+					"$(CHAFF_BUILD_ROOT_SHORT)=/chaff",
+					"-file-prefix-map",
+					"$(CHAFF_BUILD_ROOT_SHORT)=/chaff",
+				);
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			isa = XCBuildConfiguration;
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4D6346FF775A838FCC257FC7 = {
+			buildConfigurations = (
+				39154615E8711211266FF32E,
+				C1F1DC4DFC5322CCEAFD5174,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			isa = XCConfigurationList;
+		};
+		756FA098615B70CFF83321E6 = {
+			buildConfigurations = (
+				12763AD9994B8528AB51539A,
+				4339B1DD3D21FA35E8452183,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			isa = XCConfigurationList;
+		};
+		A1806D8FE767B99D399E13F3 = {
+			buildConfigurations = (
+				D48F58F8CA231B2301441318,
+				6AFE22E70BE079CBB63426F8,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			isa = XCConfigurationList;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595;
+}

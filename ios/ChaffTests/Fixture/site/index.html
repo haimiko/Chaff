@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fixture Bakery: home</title>
+<script src="{{T:cdn.tracker-a.test}}/tag.js?p=index"></script>
+</head>
+<body style="min-height:3000px;font-family:sans-serif">
+<h1>Fixture Bakery</h1>
+<p>A made-up site for Chaff's level 1 validation. Every tracker request on this page is listed in manifest.json.</p>
+<img src="{{T:ads.tracker-a.test}}/pixel.gif?p=index" width="1" height="1" alt="">
+<img src="/local.gif" width="1" height="1" alt="">
+<ul>
+  <li><a href="/page2.html">Our sourdough (same site: the one link that may be followed)</a></li>
+  <li><a href="/logout">Log out (unsafe: never followed)</a></li>
+  <li><a href="/files/report.pdf">Annual report (a file: never followed)</a></li>
+  <li><a href="http://offsite.fixture-other.test/">Partner site (off-site: never followed)</a></li>
+  <li><a href="/p-nofollow.html" rel="nofollow">Nofollow link (never followed)</a></li>
+</ul>
+<script>
+  // Script-inserted tracker: only fires when JavaScript runs.
+  (function () { var i = new Image(); i.src = '{{T:px.tracker-b.test}}/collect?p=index&via=js'; }());
+  // Lazy tracker: fires once, on the first scroll or wheel event.
+  (function () {
+    var fired = false;
+    function lazy() { if (fired) return; fired = true; var i = new Image(); i.src = '{{T:px.tracker-b.test}}/collect?p=index&via=lazy'; }
+    window.addEventListener('wheel', lazy, { passive: true });
+    window.addEventListener('scroll', lazy, { passive: true });
+  }());
+</script>
+</body></html>
