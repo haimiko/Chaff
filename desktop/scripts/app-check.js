@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const argv = process.argv.slice(2);
 const exeArg = argv.includes('--exe') ? argv[argv.indexOf('--exe') + 1] : null;
 
-const PAGES = ['index.html', 'settings.html', 'baseline.html', 'catch.html', 'analysis.html', 'progress.html', 'validation.html', 'privacy.html', 'about.html'];
+const PAGES = ['index.html', 'settings.html', 'baseline.html', 'catch.html', 'analysis.html', 'progress.html', 'validation.html', 'linked.html', 'privacy.html', 'about.html'];
 
 function preloadChannels() {
   const src = fs.readFileSync(path.join(ROOT, 'src', 'preload.js'), 'utf8');
@@ -32,6 +32,14 @@ const ARGS = {
   'settings:set': [{ showBrowser: false }],
   'validation:run-now': ['probe'],
   'validation:set-tally': [{ baseline: { fishing: 1 }, noise: {} }],
+  // Linked accounts: no consent is given, so nothing opens a browser or touches a profile.
+  'linked:consent': ['google', false],
+  'linked:open': ['google', 'signin'],
+  'linked:set-enabled': ['google', false],
+  'linked:resume': ['google'],
+  'linked:wipe': ['google'],
+  'linked:save-check': ['google', 'before', 'app check'],
+  'linked:activity': ['google'],
 };
 
 (async () => {
@@ -80,7 +88,7 @@ const ARGS = {
       const args = ARGS[ch] || [];
       // eslint-disable-next-line no-await-in-loop
       const res = await win.evaluate(async ({ g, m, a }) => {
-        const map = { app: 'app', persona: 'persona', scatter: 'scatter', background: 'background', scan: 'scan', analyze: 'analyze', stats: 'stats', settings: 'settings', updates: 'updates', validation: 'validation' };
+        const map = { app: 'app', persona: 'persona', scatter: 'scatter', background: 'background', scan: 'scan', analyze: 'analyze', stats: 'stats', settings: 'settings', updates: 'updates', validation: 'validation', linked: 'linked' };
         const fn = window.chaff[map[g]] && window.chaff[map[g]][m];
         if (typeof fn !== 'function') return { missing: true };
         try { return { value: await fn(...a) }; } catch (e) { return { threw: String(e.message || e) }; }

@@ -16,6 +16,9 @@ const DEFAULTS = {
   scan: { personaId: '' }, // persona whose aged profile a price scan compares against a fresh one ('' = most used)
   updates: { autoCheck: false }, // check GitHub releases for a new version (download and install only on click)
   validation: { probeEnabled: false }, // level 3 retargeting probe, twice a day
+  // Linked accounts (only for providers the person consented to and signed in to themselves):
+  // linked sessions a day (1-8), opt-in Google searches (3 a day at most), automatic scheduling.
+  linked: { sessionsPerDay: 4, googleSearch: false, auto: true },
 };
 
 function merge(def, val) {
@@ -40,6 +43,8 @@ function sanitize(s) {
     if (typeof v !== 'boolean' || !/^[a-z0-9-]{1,40}$/.test(k)) delete s.personaEnabled[k];
   }
   s.scan.personaId = /^[a-z0-9-]{0,40}$/.test(s.scan.personaId) ? s.scan.personaId : '';
+  const n = Math.round(s.linked.sessionsPerDay);
+  s.linked.sessionsPerDay = Number.isFinite(n) ? Math.min(8, Math.max(1, n)) : 4;
   return s;
 }
 

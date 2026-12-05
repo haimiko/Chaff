@@ -85,7 +85,7 @@ async function renderTop(opts = {}) {
       h('button', { onclick: (e) => { e.stopPropagation(); $('#menu').classList.toggle('open'); } }, 'Menu ▾'),
       h('div', { class: 'menu-list' },
         h('a', { href: 'index.html' }, 'Home'), h('a', { href: 'settings.html' }, 'Settings'), h('a', { href: 'analysis.html' }, 'Analysis'),
-        h('a', { href: 'progress.html' }, 'Progress'), h('a', { href: 'validation.html' }, 'Validation'), h('a', { href: 'about.html' }, 'About'), h('a', { href: 'privacy.html' }, 'Privacy'))),
+        h('a', { href: 'progress.html' }, 'Progress'), h('a', { href: 'validation.html' }, 'Validation'), h('a', { href: 'linked.html' }, 'Linked accounts'), h('a', { href: 'about.html' }, 'About'), h('a', { href: 'privacy.html' }, 'Privacy'))),
   );
   if (lastRankTitle && lastRankTitle !== r.title) rankTitle.classList.add('rank-pop');
   lastRankTitle = r.title;

@@ -19,10 +19,11 @@ const card = (title, ...paras) => h('section', { class: 'card', style: 'margin-t
         h('li', {}, 'Nothing else: no IP lookups, no web fonts, no analytics, no crash reports, no feedback or report uploads.'))),
     card('What scans keep', 'Reports keep page titles, prices and tracker lists. Screenshots are kept only for pages that get flagged; they come from Chaff\'s own profiles, which are never signed in to anything. Chaff does not save network logs (HAR files) or cookies.'),
     card('What Chaff never does', h('ul', {},
-      h('li', {}, 'Log in, fill or submit forms, add to cart, buy, download files or click ads, sponsored or affiliate links.'),
+      h('li', {}, 'Log in, fill or submit forms, add to cart, buy, download files or click ads, sponsored or affiliate links. (With linked accounts, you sign in yourself; Chaff still never types or submits anything.)'),
       h('li', {}, 'Pretend to be a different browser or device, fake where a visit came from, hide that the browser is automated, or solve CAPTCHAs and bot checks. A site that shows one is skipped, and after three failures in a row it is dropped from that persona.'),
       h('li', {}, 'Open, copy or read your own browser, its cookies or its logged-in sessions.'),
       h('li', {}, 'Use a proxy or VPN: the noise comes from your own connection, on purpose.'))),
+    card('Linked accounts (optional, off unless you set them up)', 'If you link an account on the Linked accounts page, you sign in to it yourself in a separate browser profile kept only for this, inside the data folder. Linked sessions then browse persona sites while signed in there, under strict rules: no typing, no forms, no button or ad clicks, no account, settings, payment, cart, messaging or posting pages (blocked at the network level), sensitive personas never, a few sessions a day at most. Chaff checks only whether the sign-in cookie is present, never its value. The linked profile is never used for scans, validation captures or reports, and Sign out & wipe or Wipe all linked accounts removes it. Linking can get an account flagged by its provider: read each provider\'s risk note first.'),
     card('Things to know', 'Personas plant interests in the profile of everyone who shares your connection. Pick and add sites with that in mind; personas marked sensitive (health, family, money) stay off until you switch them on. Persona browser profiles grow over time; you can delete them in Settings.'));
   await renderFooter();
 })();

@@ -35,6 +35,28 @@ visited, trackers fed, scans and flagged prices). Each persona can be switched o
 Three personas cover sensitive subjects (gut health, expecting a baby, day trading): they are labelled
 "sensitive" and stay off until you switch them on.
 
+## Linked accounts (optional, off by default)
+
+The Linked accounts page (menu) lets you link real accounts (Google first; Microsoft, TikTok, LinkedIn, Pinterest
+and X optional; Amazon and Meta not advised) so persona browsing also lands on your real advertising profile. Each
+provider has a consent screen with its value, risk and terms; nothing runs until you tick it, click Link and sign in
+yourself. Rules, all enforced in code (`src/linked/`):
+
+- Signing in: Chaff opens Edge with only `--user-data-dir` pointing at `%APPDATA%\Chaff\linked\profile` (no
+  automation, no DevTools port) and waits until you close it. It refuses if that profile is already open.
+- Linked sessions: every request passes a network guard that blocks non-GET navigations, ad-click URLs, account,
+  settings, payment, cart, messaging and posting pages, and provider pages outside a per-provider allow-list
+  (YouTube watch pages, Amazon product pages). Chaff never types, fills or submits forms, or clicks buttons; it
+  only follows plain links. Service workers are blocked so nothing bypasses the guard.
+- Limits: 4 sessions a day by default (at most 8), only 8:00-23:00, 45 minutes apart and 30 minutes away from
+  anonymous sessions. Automated google.com searches are off unless you turn them on (3 a day at most).
+- Signed in or not is read from cookie presence only, never values. A challenge page, an HTTP 429 or a sign-out
+  pauses that provider until you resume it. Each provider has an activity log.
+- Sensitive personas never run on linked accounts, and the linked profile is never used for scans, validation
+  captures or reports.
+- "Sign out & wipe" clears one provider's cookies and storage; "Wipe all linked accounts" deletes the profile. The
+  uninstaller offers to delete it too.
+
 ## Tests
 
 ```powershell
@@ -44,7 +66,8 @@ npm run test:live
 npm run smoke -- sourdough-baker
 ```
 
-- `npm test`: unit tests for every module (node:test), plus validation level 1 (needs Edge or Chrome, no internet).
+- `npm test`: unit tests for every module (node:test), plus validation level 1 and the linked-session guard
+  fixture tests (need Edge or Chrome, no internet; no real account is ever signed in).
 - `npm run test:app`: starts the Electron app on a throwaway data folder, loads every window (no console errors
   allowed), checks the tray icon and calls every IPC channel. `-- --exe dist\win-unpacked\Chaff.exe` checks a build.
 - `npm run test:live`: a real persona session and a search arrival against live sites (a few minutes).
@@ -57,10 +80,13 @@ Does the noise reach the trackers? Four levels (see `VALIDATION.md` at the repos
 
 1. Fixture site (`npm test`): made-up `.test` tracker hosts served locally; two independent counters (the app's
    request listener and `validation/shared/counter.js`) must match `fixture-site/manifest.json` exactly.
-2. Live run with an independent capture (`npm run validate:live`): 3 persona sessions with a context-level HAR
-   (bodies left out, deleted after reading). Checks that unique tracker domains agree within 10%, that third-party
-   tracker ID cookies persist into the next run with the same values, and that ID-sync calls happen. Writes
-   `validation/level2-windows-<date>.json` (cookie values hashed).
+2. Live run with an independent capture (`npm run validate:live`): 3 persona sessions on ad-supported sites
+   while the browser writes Chromium's own network log (`--log-net-log`, default capture mode, which leaves out
+   cookies and credentials; deleted after reading). Checks that unique tracker domains agree within 10%, that
+   third-party tracker ID cookies persist into the next run with the same values, and that ID-sync calls happen.
+   Writes `validation/level2-windows-<date>.json` (cookie values hashed). On a network that filters ad-tech hosts
+   (a DNS ad blocker answers 0.0.0.0), sync requests never reach the trackers; the report then marks the sync
+   check inconclusive and gives the blocked counts.
 3. Retargeting probe (in the app, Validation screen; off by default): personas view retailer pages once a day;
    twice a day the noise profiles and a fresh control profile load the same news and recipe pages, and the ads
    shown are read (never clicked; click URLs are never fetched). After 3-7 days a two-proportion test gives the
@@ -93,12 +119,17 @@ Everything is in `%APPDATA%\Chaff`:
 | `profiles\<persona>\` | Each persona's own browser profile |
 | `reports\<run>.json`, `reports\<run>-evidence\` | Saved scan reports, screenshots of flagged pages (Chaff's own profiles only) |
 | `validation\` | Level 3 state, control profile and report, level 4 tally |
+| `linked\profile\`, `linked\state.json`, `linked\activity-<provider>.json` | Linked-account browser profile, consents and pauses, per-provider activity log |
 
 ## What goes over the network
 
 - Persona browsing: real sites, from your connection, in a real browser. That is the point. About a third of
   site visits start with a real Bing search for the site and a click on the result.
 - After a session, one Bing (or DuckDuckGo) search for a persona topic to find a new site (Settings can turn it off).
+  With both "Sometimes arrive through a search" and "Let personas find new sites" off, Chaff sends no traffic to
+  search engines; all of that code is in `src/engine/search.js`.
+- Linked accounts, only if you set them up: you sign in yourself, then linked sessions browse persona sites while
+  signed in, as described above.
 - Scans: shop and travel pages, with a persona's aged profile and with an empty profile.
 - Validation probe, only if you turn it on: retailer and news/recipe pages, as described above.
 - Update check against GitHub releases (fexare/myOpenFrankOS): off by default; when on, Chaff only tells you
@@ -110,7 +141,10 @@ No telemetry, no accounts, no developer server, no IP lookup.
 ## Code map
 
 - `src/main.js`: tray, window, menu, single-instance lock, one-activity-at-a-time controller, IPC.
-- `src/engine/`: personas (`personas.json`), session runner, background scheduler, weighting, site health, tracker list.
+- `src/engine/`: personas (`personas.json`), session runner, search arrival and discovery (`search.js`), background
+  scheduler, weighting, site health, tracker list.
+- `src/linked/`: linked accounts: provider catalog (`providers.json`), request rules, rate limiter, sign-in detection,
+  state and activity log, the profile window and wipe, the session guard and the linked session runner.
 - `src/harness/`: scans (aged vs fresh profile), price extraction, price/tracker analysis.
 - `src/validation/`: level 3 probe, ad reading, probe and seed lists.
 - `src/core/`: data paths, JSON store, settings, stats/points/ranks, updates.

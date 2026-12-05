@@ -20,4 +20,9 @@ contextBridge.exposeInMainWorld('chaff', {
   settings: { get: call('settings:get'), set: call('settings:set'), openDataFolder: call('settings:open-data-folder'), clearProfiles: call('settings:clear-profiles'), resetStats: call('settings:reset-stats') },
   updates: { status: call('updates:status'), check: call('updates:check'), download: call('updates:download') },
   validation: { status: call('validation:status'), probeList: call('validation:probe-list'), runNow: call('validation:run-now'), reset: call('validation:reset'), setTally: call('validation:set-tally') },
+  linked: {
+    status: call('linked:status'), consent: call('linked:consent'), open: call('linked:open'), setEnabled: call('linked:set-enabled'),
+    resume: call('linked:resume'), wipe: call('linked:wipe'), wipeAll: call('linked:wipe-all'), runNow: call('linked:run-now'),
+    saveCheck: call('linked:save-check'), activity: call('linked:activity'), onLinked: on('chaff:linked'),
+  },
 });

@@ -7,10 +7,12 @@ const roster = require('./roster');
 const priority = require('./priority');
 const { classifyAll, classify, siteOf } = require('./trackers');
 const { launchPersistent, closeContext } = require('./browser');
+const search = require('./search');
 
 const NAV_TIMEOUT = 30000;
 const BAD_SEGMENTS = new Set(['ad', 'ads', 'sponsored', 'affiliate', 'affiliates', 'cart', 'checkout', 'login', 'logout',
-  'signin', 'sign-in', 'signup', 'sign-up', 'register', 'account', 'sspa', 'basket', 'bag', 'subscribe', 'donate', 'auth', 'wishlist']);
+  'signin', 'sign-in', 'signup', 'sign-up', 'register', 'account', 'sspa', 'basket', 'bag', 'subscribe', 'donate', 'auth', 'wishlist',
+  'checkpoint', 'ap']);
 const BAD_SUBSTRINGS = ['advert', 'sponsor', 'affiliate', 'doubleclick', 'partner', 'utm_source', 'clickid'];
 const FILE_EXT = /\.(pdf|zip|rar|7z|exe|msi|dmg|apk|mp3|mp4|mov|avi|iso|docx?|xlsx?|pptx?)$/i;
 const CHALLENGE = [/access denied/i, /are you (a )?human/i, /verify (that )?you are (a )?human/i, /unusual traffic/i,
@@ -56,13 +58,6 @@ function isSafeLink(href, rel, current) {
   return !BAD_SUBSTRINGS.some((s) => pq.includes(s));
 }
 
-/** Share of landings that arrive through a real search (the rest are typed-in: no referrer). */
-const SEARCH_ARRIVAL_RATE = 0.35;
-
-/** What to type into the search box to find a site: its host name without "www.". */
-function arrivalQuery(url) {
-  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return null; }
-}
 
 async function challengeCheck(page) {
   const title = await page.title().catch(() => '');
@@ -85,7 +80,16 @@ async function dwell(page, cancel, minS = 4, maxS = 12) {
 
 /** Navigate like a typed-in address: no referer header is ever set by hand. */
 async function goto(page, url) {
-  const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
+  let res;
+  try {
+    res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
+  } catch (e) {
+    // After a failed or blocked navigation the browser commits its error page a moment later,
+    // which can cut the next navigation short: let it settle and try once more.
+    if (!/interrupted by another navigation to "chrome-error/.test(String(e.message))) throw e;
+    await sleep(800);
+    res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
+  }
   const status = res ? res.status() : 0;
   if (status >= 400) throw new Error(`HTTP ${status}`);
   const ch = await challengeCheck(page);
@@ -122,6 +126,8 @@ async function followLink(page, link) {
       page.click(sel, { timeout: 5000 }),
     ]);
     if (page.url() === before) throw new Error('click did not navigate');
+    // A failed or blocked navigation shows the browser's own error page: not a page visited.
+    if (page.url().startsWith('chrome-error:')) throw new Error('navigation failed');
     await checkArrival(page, resp);
   } catch (e) {
     if (e instanceof ChallengeError || /^HTTP \d/.test(e.message)) throw e;
@@ -129,94 +135,6 @@ async function followLink(page, link) {
   }
 }
 
-/** Result rows from one search-engine results page (or null if it showed a challenge). */
-async function searchRows(page, engine, q) {
-  if (engine === 'duckduckgo') {
-    await page.goto(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-    if (await challengeCheck(page)) return null;
-    const rows = await page.$$eval('.result', (nodes) => nodes.slice(0, 15).map((n, i) => {
-      const a = n.querySelector('a.result__a');
-      const cls = Array.from(n.classList);
-      const ad = cls.includes('ad') || cls.includes('result--ad')
-        || Array.from(n.querySelectorAll('span,div')).some((e) => e.textContent.trim().toLowerCase() === 'ad');
-      if (a) a.setAttribute('data-chaff-r', String(i));
-      const snip = n.querySelector('.result__snippet');
-      return { i, href: a ? a.getAttribute('href') : null, text: `${a ? a.innerText : ''} ${snip ? snip.innerText : ''}`, ad };
-    })).catch(() => []);
-    return rows.filter((r) => !r.ad && r.href).map((r) => {
-      try { const u = new URL(r.href, 'https://duckduckgo.com'); return { i: r.i, url: u.searchParams.get('uddg') || u.href, text: r.text }; } catch { return null; }
-    }).filter(Boolean);
-  }
-  await page.goto(`https://www.bing.com/search?q=${encodeURIComponent(q)}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-  // Bing reloads the results page once (adds rdr=1); read only after that settles.
-  await page.waitForURL(/[?&]rdr=1/, { timeout: 8000 }).catch(() => {});
-  await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
-  await page.waitForSelector('#b_results li.b_algo h2 a', { timeout: 8000 }).catch(() => {});
-  await sleep(1500);
-  if (await challengeCheck(page)) return null;
-  const rows = await page.$$eval('#b_results > li.b_algo', (lis) => lis.slice(0, 15).map((li, i) => {
-    const a = li.querySelector('h2 a');
-    const snip = li.querySelector('p, .b_caption');
-    if (!a || !a.innerText.trim()) return null;
-    a.setAttribute('data-chaff-r', String(i));
-    return { i, href: a.href, text: `${a.innerText} ${snip ? snip.innerText : ''}` };
-  })).catch(() => []);
-  return rows.filter(Boolean).map((r) => {
-    const url = decodeBingLink(r.href);
-    return url ? { i: r.i, url, text: r.text } : null;
-  }).filter(Boolean);
-}
-
-/** Bing result links are bing.com/ck/a redirects whose `u` parameter is "a1" + base64url(real URL). */
-function decodeBingLink(href) {
-  try {
-    const u = new URL(href);
-    const enc = u.hostname.endsWith('bing.com') ? u.searchParams.get('u') : null;
-    if (!enc) return u.href;
-    return Buffer.from(enc.slice(2).replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
-  } catch { return null; }
-}
-
-function searchEngines(settings) {
-  return settings.searchEngine === 'duckduckgo' ? ['duckduckgo', 'bing'] : ['bing', 'duckduckgo'];
-}
-
-/**
- * Reach a persona's site the way a person often does: search for it and click the result.
- * The referrer the site sees is then the real one the browser sends. Returns false (and the
- * caller loads the address directly, with no referrer) if no engine gives a matching result.
- * Throws only for the target site's own errors (HTTP error, bot challenge).
- */
-async function arriveViaSearch(page, url, { log, settings, state }) {
-  const q = arrivalQuery(url);
-  if (!q) return false;
-  const site = siteOf(new URL(url).hostname);
-  for (const eng of searchEngines(settings)) {
-    let rows;
-    try { rows = await searchRows(page, eng, q); } catch { rows = null; }
-    if (!rows) { log(`  ${eng} showed a bot check, not solving it`); continue; }
-    const hit = rows.find((r) => { try { return siteOf(new URL(r.url).hostname) === site; } catch { return false; } });
-    if (!hit) continue;
-    const sel = `a[data-chaff-r="${hit.i}"]`;
-    await page.$eval(sel, (a) => { a.removeAttribute('target'); }).catch(() => {});
-    if (state) state.bucket = []; // count only the site's own requests, not the results page's
-    let resp = null;
-    try {
-      const [r] = await Promise.all([
-        page.waitForURL((u) => { try { return siteOf(u.hostname) === site; } catch { return false; } }, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT })
-          .then(() => null),
-        page.click(sel, { timeout: 5000 }),
-      ]);
-      resp = r;
-    } catch {
-      continue;
-    }
-    await checkArrival(page, resp);
-    log(`  arrived via a ${eng} search for "${q}"`);
-    return true;
-  }
-  return false;
-}
 
 /** Wires popup/dialog handling and a request bucket onto a context. */
 function prepareContext(ctx) {
@@ -241,15 +159,15 @@ async function mainPage(ctx) {
  * Visit one landing URL as a persona: load, read, follow up to 2 safe same-site links.
  * Records health, tracker observations and stats. Never throws.
  */
-async function visit(ctx, state, persona, url, { log, cancel, settings }) {
+async function visit(ctx, state, persona, url, { log, cancel, settings, linkFilter = null, onPage = null }) {
   const page = await mainPage(ctx);
   let pagesLoaded = 0;
   let fed = [];
   try {
     state.bucket = [];
     let arrived = false;
-    if (settings.arriveViaSearch && Math.random() < SEARCH_ARRIVAL_RATE) {
-      arrived = await arriveViaSearch(page, url, { log, settings, state });
+    if (settings.arriveViaSearch && Math.random() < search.SEARCH_ARRIVAL_RATE) {
+      arrived = await search.arriveViaSearch(page, url, { log, settings, state });
       if (arrived && !sameDoc(page.url(), url)) {
         // Reached the site through the search result; carry on to the page we meant to visit.
         await dwell(page, cancel, 2, 5);
@@ -260,6 +178,7 @@ async function visit(ctx, state, persona, url, { log, cancel, settings }) {
     if (!arrived) await goto(page, url);
     pagesLoaded++;
     await dwell(page, cancel);
+    if (onPage) await Promise.resolve(onPage(page)).catch(() => {});
     const landing = classifyAll(state.bucket).map((t) => t.domain);
     roster.recordObservation(persona.id, url, landing);
     fed = fed.concat(landing);
@@ -269,7 +188,7 @@ async function visit(ctx, state, persona, url, { log, cancel, settings }) {
         a.setAttribute('data-chaff-i', String(i));
         return { i, href: a.href, rel: a.getAttribute('rel') || '' };
       })).catch(() => []);
-      const safe = links.filter((l) => isSafeLink(l.href, l.rel, cur));
+      const safe = links.filter((l) => isSafeLink(l.href, l.rel, cur) && (!linkFilter || linkFilter(l.href)));
       if (!safe.length) break;
       const next = pick(safe);
       state.bucket = [];
@@ -281,6 +200,7 @@ async function visit(ctx, state, persona, url, { log, cancel, settings }) {
       }
       pagesLoaded++;
       await dwell(page, cancel);
+      if (onPage) await Promise.resolve(onPage(page)).catch(() => {});
       fed = fed.concat(classifyAll(state.bucket).map((t) => t.domain));
     }
     roster.recordSuccess(persona.id, url);
@@ -304,22 +224,6 @@ async function openPersona(persona, settings, extra = {}) {
   return { ctx, state: prepareContext(ctx) };
 }
 
-/** A result is on topic if its title/snippet shares at least two words (4+ letters) with the query. */
-function relevant(q, text) {
-  const words = (x) => new Set(String(x).toLowerCase().match(/[a-z0-9]{4,}/g) || []);
-  const tw = words(text);
-  let n = 0;
-  for (const w of words(q)) if (tw.has(w)) n++;
-  return n >= Math.min(2, words(q).size);
-}
-
-/** Organic, on-topic result URLs for a discovery search (null if the engine showed a challenge). */
-async function searchResults(page, engine, q) {
-  const rows = await searchRows(page, engine, q);
-  if (!rows) return null;
-  return rows.filter((r) => relevant(q, r.text)).map((r) => r.url);
-}
-
 /**
  * Find one new site in the persona's niche: search one of its phrases (preferred engine first,
  * the other if the first shows a bot challenge, which is never solved), keep the first-page
@@ -330,10 +234,10 @@ async function discover(ctx, persona, { log, settings }) {
     const phrases = persona.searches && persona.searches.length ? persona.searches : [persona.name];
     const q = pick(phrases);
     const page = await mainPage(ctx);
-    const engines = searchEngines(settings);
+    const engines = search.searchEngines(settings);
     let links = null;
     for (const eng of engines) {
-      links = await searchResults(page, eng, q).catch(() => null);
+      links = await search.searchResults(page, eng, q).catch(() => null);
       if (links) break;
       log(`  discovery: ${eng} showed a bot check, not solving it`);
     }
@@ -369,7 +273,7 @@ async function discover(ctx, persona, { log, settings }) {
  */
 async function runPersonaSession(persona, { log = () => {}, onProgress = () => {}, cancel = { requested: false }, settings, gaps = false, launch = {} }) {
   const urls = priority.pickSessionUrls(persona.id);
-  const out = { ok: true, cancelled: false, pagesVisited: 0, pagesLoaded: 0, totalPages: urls.length, trackers: 0, challenges: 0, trackerDomains: [] };
+  const out = { ok: true, cancelled: false, pagesVisited: 0, pagesLoaded: 0, totalPages: urls.length, trackers: 0, challenges: 0, trackerDomains: [], visited: [] };
   const domains = new Set();
   if (!urls.length) return { ...out, ok: false, error: `${persona.name} has no sites left. Add one in its card.` };
   log(`${persona.name}: ${urls.length} sites this session`);
@@ -384,7 +288,7 @@ async function runPersonaSession(persona, { log = () => {}, onProgress = () => {
     for (let i = 0; i < urls.length; i++) {
       if (cancel.requested) { out.cancelled = true; break; }
       const r = await visit(opened.ctx, opened.state, persona, urls[i], { log, cancel, settings });
-      if (r.ok) out.pagesVisited++;
+      if (r.ok) { out.pagesVisited++; out.visited.push({ url: urls[i], trackers: r.trackers.length }); }
       if (r.challenge) out.challenges++;
       out.pagesLoaded += r.pagesLoaded;
       out.trackers += r.trackers.length;
@@ -463,6 +367,8 @@ async function runScatter({ log = () => {}, onProgress = () => {}, cancel = { re
 }
 
 module.exports = {
-  discover, runPersonaSession, runScatter, visit, prepareContext, arriveViaSearch, followLink, isSafeLink, arrivalQuery, decodeBingLink, relevant, sameDoc,
+  discover, runPersonaSession, runScatter, visit, prepareContext, followLink, isSafeLink, sameDoc, checkArrival,
   challengeCheck, ChallengeError, CHALLENGE, CHALLENGE_BODY, DISCOVERY_SKIP, wait, sleep, rand,
+  // Search-engine code lives in ./search (re-exported for existing callers).
+  arriveViaSearch: search.arriveViaSearch, arrivalQuery: search.arrivalQuery, decodeBingLink: search.decodeBingLink, relevant: search.relevant,
 };

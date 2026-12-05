@@ -3,7 +3,7 @@
 // controller (one browsing activity at a time) and every IPC handler.
 const path = require('path');
 const fs = require('fs');
-const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, powerMonitor, shell, clipboard, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, powerMonitor, shell, clipboard, dialog, Notification } = require('electron');
 
 app.setName('Chaff');
 if (process.env.CHAFF_DATA_DIR) app.setPath('userData', path.resolve(process.env.CHAFF_DATA_DIR));
@@ -25,6 +25,7 @@ if (!app.requestSingleInstanceLock()) {
   const capture = require('./harness/capture');
   const analyze = require('./harness/analyze');
   const validation = require('./validation/probe');
+  const linked = require('./linked');
 
   const ISSUES_URL = 'https://github.com/fexare/myOpenFrankOS/issues';
   const UI = path.join(__dirname, 'ui');
@@ -103,6 +104,8 @@ if (!app.requestSingleInstanceLock()) {
         log(`Error: ${result.error}`);
       }
       lastResult = { kind, ...meta, result, finishedAt: Date.now() };
+      // Anonymous and linked traffic never arrive back to back (see linked/limiter).
+      if (['persona', 'background', 'scatter', 'validation'].includes(kind)) { try { linked.noteAnonymous(); } catch { /* ignore */ } }
       activity = null;
       send('chaff:done', lastResult);
       pushState();
@@ -164,6 +167,7 @@ if (!app.requestSingleInstanceLock()) {
 
   function runBackgroundSession(trigger) {
     if (activity) return { ok: false, error: `Busy: ${activity.label} is running.` };
+    if (!linked.anonymousMayStart()) { scheduler.log('skip: a linked session ended less than 30 minutes ago'); return { ok: false, error: 'A linked session ended less than 30 minutes ago; try again a little later.' }; }
     const pool = eligibleNow();
     if (!pool.length) { scheduler.log('no unlocked, switched-on persona: nothing to run'); return { ok: false, error: 'No persona is both unlocked and switched on.' }; }
     const p = priority.pickPersona(pool);
@@ -211,6 +215,30 @@ if (!app.requestSingleInstanceLock()) {
     return startActivity('validation', { label }, async ({ log: lg, onProgress, cancel }) => {
       const res = await validation.runCycle(what, { settings, log: lg, onProgress, cancel, personas: eligibleNow() });
       stats.logActivity('validation', `${label}: ${res.summary || (res.error ? res.error : 'done')}`);
+      return res;
+    });
+  }
+
+  // ---------- linked accounts ----------
+  function notify(title, body) {
+    try { if (Notification.isSupported()) new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') }).show(); } catch { /* ignore */ }
+  }
+
+  /** One linked session (a persona's sites on the profile where the person signed in). */
+  function runLinked(personaId) {
+    if (activity) return { ok: false, error: `Busy: ${activity.label} is running.` };
+    const pool = eligibleNow();
+    const persona = personaId ? pool.find((p) => p.id === personaId) : linked.choosePersona(pool);
+    if (!persona) return { ok: false, error: personaId ? 'That persona is locked or switched off.' : 'No persona can run on linked accounts.' };
+    const settings = settingsStore.get();
+    const pre = linked.precheck(persona, settings);
+    if (!pre.ok) return pre;
+    return startActivity('linked', { persona: persona.name, personaId: persona.id, label: `${persona.name} (linked accounts)` }, async ({ log: lg, onProgress, cancel }) => {
+      const res = await linked.runLinkedSession(persona, { settings, log: lg, onProgress, cancel });
+      const text = res.error ? `Linked session: ${res.error}` : `Linked session as ${persona.name}: ${res.pagesLoaded} page(s), ${res.videos} video(s), ${res.searches} search(es), ${res.blocked} request(s) blocked by the safety rules`;
+      lg(text);
+      stats.logActivity('linked', text, { persona: persona.name, pages: res.pagesLoaded || 0 });
+      if (res.paused && res.paused.length) notify('Chaff paused a linked account', `${res.paused.join(', ')}: see Linked accounts. Resume it there when you have checked the account.`);
       return res;
     });
   }
@@ -443,6 +471,35 @@ if (!app.requestSingleInstanceLock()) {
       return validation.reset();
     });
     handle('validation:set-tally', (t) => validation.setTally(t));
+
+    handle('linked:status', () => ({ ...linked.status(), busy: activity ? activity.kind : null }));
+    handle('linked:consent', (id, yes) => linked.setConsent(String(id), !!yes));
+    handle('linked:open', async (id, what) => {
+      if (activity && activity.kind === 'linked') return { ok: false, error: 'A linked session is running. Stop it first.' };
+      return linked.openWindow(String(id), what === 'check' ? 'check' : 'signin', (result) => {
+        send('chaff:linked', result);
+        pushState();
+      });
+    });
+    handle('linked:set-enabled', (id, yes) => linked.setEnabled(String(id), !!yes));
+    handle('linked:resume', (id) => linked.resume(String(id)));
+    handle('linked:wipe', async (id) => {
+      if (activity && activity.kind === 'linked') return { ok: false, error: 'Stop the running linked session first.' };
+      const p = linked.status().providers.find((x) => x.id === id);
+      if (!p) return { ok: false, error: 'Unknown provider.' };
+      const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Sign out & wipe', 'Cancel'], defaultId: 1, cancelId: 1, message: `Sign out of ${p.name} and wipe it from the linked profile?`, detail: `Chaff deletes ${p.name}'s cookies and site data from its linked browser profile, so the profile is signed out there. Your account itself is not changed. The activity log is kept.` });
+      if (r.response !== 0) return { ok: false, cancelled: true };
+      return linked.wipe(String(id));
+    });
+    handle('linked:wipe-all', async () => {
+      if (activity && activity.kind === 'linked') return { ok: false, error: 'Stop the running linked session first.' };
+      const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Wipe all linked accounts', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Delete the whole linked browser profile?', detail: 'Every account signed in there is signed out on this computer and its cookies, history and site data are deleted. Your accounts themselves are not changed. This cannot be undone.' });
+      if (r.response !== 0) return { ok: false, cancelled: true };
+      return linked.wipeAll();
+    });
+    handle('linked:run-now', (personaId) => runLinked(typeof personaId === 'string' ? personaId : ''));
+    handle('linked:save-check', (id, label, note) => linked.saveCheck(String(id), String(label), String(note || '')));
+    handle('linked:activity', (id) => linked.activity(String(id)));
   }
 
   // ---------- lifecycle ----------
@@ -454,6 +511,7 @@ if (!app.requestSingleInstanceLock()) {
     scheduler.stop();
     updates.stop();
     validation.stop();
+    linked.stop();
     // Let a running activity stop and close its browser first (at most ~25 s).
     if (activity && !quitWait) {
       quitWait = true;
@@ -472,6 +530,7 @@ if (!app.requestSingleInstanceLock()) {
     applyLoginItem();
     updates.start(() => pushState());
     validation.start({ isBusy: () => !!activity, run: (what) => runValidation(what), log: (l) => appendLine('validation/probe.log', l), getIdleSeconds: () => powerMonitor.getSystemIdleTime() });
+    linked.start({ isBusy: () => (activity ? activity.kind : null), eligible: () => eligibleNow(), run: (p) => runLinked(p.id), getIdleSeconds: () => powerMonitor.getSystemIdleTime() });
     if (!process.argv.includes('--hidden')) showWindow(firstRun ? 'settings.html?welcome=1' : 'index.html');
   });
 

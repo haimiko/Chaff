@@ -37,7 +37,8 @@
       "src/**/*",
       "assets/**/*",
       "package.json",
-      "!**/*.map"
+      "!**/*.map",
+      "!assets/installer.nsh"
     ],
     "asarUnpack": [
       "node_modules/playwright-core/**"

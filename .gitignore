@@ -32,3 +32,6 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# per-run validation reports
+**/validation/level[0-9]-*.json
