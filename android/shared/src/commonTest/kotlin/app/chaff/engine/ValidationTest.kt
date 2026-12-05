@@ -52,6 +52,20 @@ class ValidationTest {
         assertFalse(Validation.isIdLike("short"))
     }
 
+    @Test fun firstPartyTrackerIdsAreRecognisedAndMatchedInRequests() {
+        assertEquals("Google Analytics", Validation.firstPartyIdOwner("_ga_ABC123"))
+        assertEquals("Meta", Validation.firstPartyIdOwner("_fbp"))
+        assertNull(Validation.firstPartyIdOwner("session"))
+        val ga = Validation.idForms("_ga", "GA1.1.1234567890.1733300000")
+        assertTrue("1234567890.1733300000" in ga)
+        assertTrue(Validation.carriesId("https://region1.google-analytics.com/g/collect?v=2&cid=1234567890.1733300000&tid=G-X", ga))
+        val fbp = Validation.idForms("_fbp", "fb.1.1733300000000.987654321")
+        assertTrue(Validation.carriesId("https://www.facebook.com/tr/?id=1&fbp=fb.1.1733300000000.987654321", fbp))
+        assertTrue(Validation.carriesId("https://x.example/p?u=fb%2E1%2E1733300000000%2E987654321", fbp))
+        assertFalse(Validation.carriesId("https://www.facebook.com/tr/?id=1", fbp))
+        assertTrue(Validation.idForms("_gid", "true").isEmpty())
+    }
+
     @Test fun publisherPromosAndAdIntermediariesAreNotAdvertisers() {
         val page = "https://www.recipes.example/today"
         assertNull(Validation.advertiserOf("https://www.recipes.example/newsletter", page, trackers))

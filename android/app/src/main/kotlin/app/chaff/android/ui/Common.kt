@@ -81,3 +81,22 @@ fun Hint(text: String) = Text(text, color = Muted, fontSize = 13.sp, lineHeight 
 fun timeOf(ms: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(ms))
 fun dateTimeOf(ms: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(ms))
 fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
+
+/**
+ * What this phone's network lets through to trackers, and the third-party cookie setting, in
+ * plain words. Shown on the Validation screen (always) and in Activity (when trackers are blocked).
+ */
+@Composable
+fun NetworkReachSection(reach: app.chaff.engine.TrackerReach, always: Boolean) {
+    val summary = reach.summary()
+    if (!always && (summary == null || reach.unreachableShare < 0.10)) return
+    Section("This phone's network") {
+        Hint(summary ?: "Not measured yet: run a session first.")
+        if (reach.blocked.isNotEmpty()) {
+            Hint("Most often blocked: " + reach.blocked.entries.sortedByDescending { it.value }.take(6).joinToString { it.key })
+        }
+        if (always) {
+            Hint("Third-party cookies are allowed in Chaff's own browsing profiles, as in Chrome, so trackers that connect can set their ID cookies there (partitioned cookies stay per site). Trackers also keep IDs in first-party cookies on the sites themselves.")
+        }
+    }
+}

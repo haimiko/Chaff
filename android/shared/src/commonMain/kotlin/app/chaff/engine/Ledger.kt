@@ -117,7 +117,7 @@ object Ledger {
         stats = Stats(),
         personas = s.personas.mapValues { (_, d) -> d.copy(runs = 0, pages = 0, trackers = 0, lastRunAt = 0) },
         manualToday = DayCount(), backgroundToday = DayCount(), log = emptyList(),
-        priceChecks = emptyList(), flaggedDomains = emptyMap(),
+        priceChecks = emptyList(), flaggedDomains = emptyMap(), reach = TrackerReach(),
     )
 }
 

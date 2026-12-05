@@ -266,6 +266,8 @@ class ChaffEngine(
         /** Hosts that showed a bot check, and hosts that answered HTTP 429 (linked-account pause triggers). */
         val challengedHosts = ArrayList<String>()
         val rateLimitedHosts = ArrayList<String>()
+        /** Tracker domains that a page tried but never reached (network-blocked). */
+        val unreachableTrackers = LinkedHashSet<String>()
         val trackerDomains = LinkedHashSet<String>()
         val pageHosts = LinkedHashSet<String>()
     }
@@ -366,8 +368,16 @@ class ChaffEngine(
     }
 
     internal fun countPage(p: Persona, browser: NoiseBrowser, run: RunTally) {
-        val hits = browser.takeRequests().mapNotNull { trackers.classify(it) }.distinctBy { it.domain }
-        update { Ledger.recordPage(it, p.id, hits, today()) }
+        // Only trackers that a request actually reached are credited; a tracker whose every
+        // request failed to connect on this page is counted as unreachable instead.
+        val reach = browser.takeReach()
+        val hits = reach.reached.mapNotNull { trackers.classify(it) }.distinctBy { it.domain }
+        val reachedDomains = hits.map { it.domain }.toSet()
+        val missed = reach.unreachable.mapNotNull { trackers.classify(it)?.domain }.toSet() - reachedDomains
+        update {
+            Ledger.recordPage(it, p.id, hits, today()).copy(reach = it.reach.add(reachedDomains + missed, missed, platformNow()))
+        }
+        run.unreachableTrackers.addAll(missed)
         run.pages++
         run.trackers += hits.size
         hits.forEach { run.trackerDomains.add(it.domain) }

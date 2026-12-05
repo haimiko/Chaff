@@ -29,6 +29,9 @@ class FixtureServer(private val assets: AssetManager) : AutoCloseable {
      */
     val trackerBase: String get() = "http://localhost:$port"
 
+    /** A port nothing listens on (taken and released at once), so connections to it are refused. */
+    private val refusedPort: Int = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+
     init {
         pool.execute {
             while (!socket.isClosed) {
@@ -84,6 +87,11 @@ class FixtureServer(private val assets: AssetManager) : AutoCloseable {
                 "/challenge" -> return html(asset("fixture/site/challenge.html"))
                 "/broken" -> return Triple(500, "text/plain", "fixture error".toByteArray())
                 "/local.gif" -> return Triple(200, "image/gif", GIF)
+                // A tracker that connects and one on a closed port (refused, as behind a DNS ad blocker).
+                "/reach.html" -> return html(
+                    "<!DOCTYPE html><html><head><title>reach</title></head><body><p>Reach test.</p>" +
+                        "<img src=\"$trackerBase/t/tracker-a.test/ok.gif\"><img src=\"http://127.0.0.1:$refusedPort/t/broker-c.test/refused.gif\"></body></html>",
+                )
                 "/favicon.ico" -> return Triple(404, "text/plain", ByteArray(0))
             }
             if (pathname.startsWith("/linked/") || pathname.startsWith("/probe/")) {

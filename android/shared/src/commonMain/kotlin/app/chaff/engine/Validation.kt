@@ -69,6 +69,40 @@ object Validation {
     fun isIdLike(value: String): Boolean =
         value.length >= 8 && !Regex("^(true|false|null|undefined|\\d{1,10})$", RegexOption.IGNORE_CASE).matches(value)
 
+    // ---- first-party tracker IDs ------------------------------------------------------------
+
+    /**
+     * First-party cookies that trackers' scripts set on the site's own domain to keep a stable ID
+     * where third-party cookies do not reach. Name prefix -> who reads it.
+     */
+    val FIRST_PARTY_IDS = linkedMapOf(
+        "_ga" to "Google Analytics", "_gid" to "Google Analytics", "_gcl_" to "Google Ads", "__gads" to "Google Ad Manager",
+        "__gpi" to "Google Ad Manager", "_fbp" to "Meta", "_ttp" to "TikTok", "_pin_unauth" to "Pinterest",
+        "_uetvid" to "Microsoft Ads", "_uetsid" to "Microsoft Ads", "_clck" to "Microsoft Clarity", "__qca" to "Quantcast",
+        "_scid" to "Snap", "_rdt_uuid" to "Reddit", "_lc2_fpi" to "LinkedIn", "cto_bundle" to "Criteo",
+        "_lr_env" to "LiveRamp", "panoramaId" to "Lotame", "_cc_id" to "Lotame", "id5id" to "ID5",
+        "_pubcid" to "SharedID (Prebid)", "sharedid" to "SharedID (Prebid)", "_hjSessionUser" to "Hotjar",
+        "ajs_anonymous_id" to "Segment", "_parsely_visitor" to "Parse.ly", "permutive-id" to "Permutive",
+    )
+
+    fun firstPartyIdOwner(cookieName: String): String? =
+        FIRST_PARTY_IDS.entries.firstOrNull { cookieName.startsWith(it.key) }?.value
+
+    /** The parts of a cookie value that trackers send on as an ID (e.g. _ga "GA1.1.123.456" -> "123.456"). */
+    fun idForms(name: String, value: String): List<String> {
+        val v = value.trim('"')
+        val out = ArrayList<String>()
+        if (name.startsWith("_ga") || name.startsWith("_gcl_")) v.split('.').takeLast(2).joinToString(".").let { if (it.length >= 8) out.add(it) }
+        if (isIdLike(v)) out.add(v)
+        return out.distinct()
+    }
+
+    /** True when one of the cookie's ID forms appears in [url] (raw or URL-decoded). */
+    fun carriesId(url: String, forms: List<String>): Boolean {
+        val decoded = Urls.decode(url)
+        return forms.any { it.length >= 8 && (url.contains(it) || decoded.contains(it)) }
+    }
+
     // ---- level 3: retargeting probe ----------------------------------------------------------
 
     private val landingParams = listOf("adurl", "url", "u", "dest", "ds_dest_url", "redirect", "rurl", "clickurl", "lp", "landing")

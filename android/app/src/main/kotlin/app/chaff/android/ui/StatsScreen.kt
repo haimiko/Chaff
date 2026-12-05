@@ -43,9 +43,10 @@ fun StatsScreen(modifier: Modifier) {
                     s.stats.trackers.toString() to "tracker contacts",
                 )
                 val streak = Progress.streak(s.stats.activityDates, today)
-                Hint("Streak: ${if (streak == 0) "none yet" else plural(streak, "day")}. A tracker contact is one tracker domain loaded by one page.")
+                Hint("Streak: ${if (streak == 0) "none yet" else plural(streak, "day")}. A tracker contact is one tracker domain that one page actually reached.")
             }
         }
+        item { NetworkReachSection(s.reach, always = false) }
         item {
             Section("By persona") {
                 engine.catalog.personas.filter { s.persona(it.id).runs > 0 || s.persona(it.id).pages > 0 }.ifEmpty {

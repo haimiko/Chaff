@@ -169,6 +169,8 @@ private fun ValidationPage(onBack: () -> Unit) {
     Header("Validation", onBack)
     Hint("Four levels, the same on every Chaff platform. Results stay on this phone unless you share a report.")
 
+    NetworkReachSection(s.reach, always = true)
+
     Section("1 · Counting (automated test)") {
         Hint("An instrumented test serves a made-up site with known tracker requests from inside the test and checks that both of Chaff's counters see exactly those, that only safe links are followed, and that broken and bot-check pages are struck and skipped. Run it with connectedDebugAndroidTest.")
     }

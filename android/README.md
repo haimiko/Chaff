@@ -117,18 +117,20 @@ State is one JSON file in the app's private storage (`files/chaff-state.json`).
 
 ## Verified on an emulator (Pixel 9 Pro AVD, Android 17 / API 37, WebView 150)
 
-- 82 engine unit tests pass. 17 instrumented tests: the 12 offline ones pass (WebView browser,
-  foreground service, validation level 1, ad reader, linked-account guard). The 5 live-web ones
-  (`SiteHealthTest`, `LiveRunsTest`, `CookieProbeTest`) were run separately; results below.
+- 86 engine unit tests pass. 20 instrumented tests: the 13 offline ones pass (WebView browser,
+  foreground service, validation level 1, ad reader, linked-account guard, unreachable trackers).
+  The 7 live-web ones (`SiteHealthTest`, `LiveRunsTest`, `CookieProbeTest`) were run separately;
+  results below.
 - Validation level 1 passes: both counters match the fixture manifest exactly (9 tracker
   requests, same keys and categories), 1 sync call, 3 pages, only safe links, no POST, and the
   500 and challenge pages took strikes and were removed after three.
 - Site health: all 160 persona sites were loaded in the real WebView. Sites that failed or turned
   out to be bot-walled, squatted or redirected were replaced, and the current lists load 100%.
   Sites change, so rerun `SiteHealthTest` before a release.
-- Validation level 2 (live, 3 personas), two runs. Counter agreement was 100/86/82% in the first
-  run and 100/100/100% in the second, which passes. Cookie persistence and ID syncs fail on this
-  emulator (see Known limits). The mitmproxy cross-check was not run.
+- Validation level 2 (live, 3 personas), three runs. Counter agreement: 100/86/82%, then
+  100/100/100%, then 100/83/100%. Cookie persistence and ID syncs could not be shown, because the
+  test network blocks most trackers (see Known limits); the third run's report marks them
+  "inconclusive" for that reason. The mitmproxy cross-check was not run.
 - Validation level 3 dry run: seeded 2 personas (6 retailer pages) and probed 5 pages in the noise
   and control profiles (15 pages). It read 8 ads on the noise side and 4 on control without
   requesting any click URL. The verdict stays pending until 3 or more days of cycles.
@@ -143,17 +145,28 @@ personas, settings, background mode.
 
 ## Known limits
 
-- **No third-party cookies on the test emulator.** On the Android 17 emulator's WebView, trackers
-  set no cookies in any profile, even a bare WebView with `setAcceptThirdPartyCookies(true)`;
-  first-party cookies work. So on this build, noise reaches trackers through first-party IDs, IP
-  and fingerprint only, and the level 2 cookie-persistence and ID-sync checks fail. Recheck on a
-  physical phone with the stable WebView (`CookieProbeTest`).
+- **The test network blocks most trackers.** Its DNS resolver answers 0.0.0.0 for tracker domains
+  (a DNS ad blocker), so 86% of tracker contacts in the third level 2 run never connected
+  (161 of 187). Google's ad and analytics domains, Criteo, LiveRamp, ID5, Chartbeat and others
+  were refused. Meta's pixel, adsrvr and Twitter got through. Chaff now notices this: a tracker is
+  credited only if a request to it connected, and Activity and the Validation screen show how much
+  the network blocks. Cookie persistence and ID syncs need a network without such a filter.
+- **Third-party cookies work in the WebView.** A DevTools trace
+  (`validation/cookie_devtools.js`) on WebView 150 showed tracker cookies with SameSite=None;
+  Secure stored normally (Meta's `fr`, for example) and partitioned (CHIPS) cookies stored per
+  site. The only refusals were SameSite=Lax cookies in third-party context, as in Chrome. An
+  earlier note here said this WebView blocked third-party cookies; that was wrong. The missing
+  cookies were trackers that never connected.
+- **First-party IDs.** Trackers also keep IDs on the sites' own domains. The third run found 18
+  such cookies on 3 sites (Google Analytics/Ads/Ad Manager, Meta, LinkedIn, LiveRamp, Lotame,
+  Criteo, Parse.ly). On this network, only Meta's `_fbp` was seen going to a tracker that
+  connected (`facebook.com/tr`).
 - **Level 2 counter agreement** was 100%, 86% and 82% in the first live run (the threshold is
-  90%) and 100% for every session in the second. Every difference was a domain that only the in-page counter saw: ad-exchange and
+  90%), 100% for every session in the second, and 100/83/100% in the third. Every difference was a domain that only the in-page counter saw: ad-exchange and
   header-bidding hosts. These are probably requests that never reach `shouldInterceptRequest`
   (keepalive/beacon). A rerun of the same pages with a diagnostic (`CookieProbeTest#hookGap`)
   found no gap, so it is intermittent. Chaff's tracker counts may therefore slightly
-  under-count, never over-count.
+  under-count.
 - The mitmproxy capture half of level 2 is documented (`validation/LEVEL2-ANDROID.md`) but was
   not run here.
 - Session WebViews render on a private virtual display; where that is not available, they fall

@@ -108,4 +108,26 @@ class CookieProbeTest {
             WebViewBrowser.deleteProfile(profile)
         }
     }
+
+    /**
+     * Holds a Chaff WebView (persona-style profile, third-party cookies allowed) open with
+     * DevTools debugging on, for validation/cookie_devtools.js on the computer to drive.
+     * Run with -e hold true as well as -e live true.
+     */
+    @Test fun holdForDevtools() = runBlocking {
+        assumeTrue(asked && InstrumentationRegistry.getArguments().getString("hold") == "true")
+        val profile = "chaff-devtools-probe"
+        WebViewBrowser.deleteProfile(profile)
+        withContext(Dispatchers.Main) { WebView.setWebContentsDebuggingEnabled(true) }
+        val b = WebViewBrowser.create(ctx, BrowserOptions(profile, keepHistory = true), ChaffApp.instance.pageJs)
+        try {
+            b.load("about:blank")
+            Log.i("CookieProbe", "holding WebView for DevTools")
+            delay(150_000)
+        } finally {
+            b.close()
+            WebViewBrowser.deleteProfile(profile)
+        }
+        Unit
+    }
 }

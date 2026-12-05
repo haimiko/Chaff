@@ -25,6 +25,8 @@ data class FakePage(
     val adLinks: List<String> = emptyList(),
     /** Load error to report instead of the default when [fails]. */
     val error: String = "net::ERR_NAME_NOT_RESOLVED",
+    /** Requests (also in [requests]) that fail to connect, as behind a DNS ad blocker. */
+    val failedRequests: List<String> = emptyList(),
 )
 
 class FakeBrowser(private val pages: Map<String, FakePage>, private val default: FakePage? = FakePage()) : NoiseBrowser {
@@ -43,6 +45,7 @@ class FakeBrowser(private val pages: Map<String, FakePage>, private val default:
         current = page
         pending.add(url)
         pending.addAll(page.requests)
+        failed.addAll(page.failedRequests)
         if (page.adLinks.isNotEmpty()) frames.add(FrameReport("ads", url, page.adLinks))
         return LoadResult(true, url)
     }
@@ -61,6 +64,8 @@ class FakeBrowser(private val pages: Map<String, FakePage>, private val default:
     }
 
     override fun takeRequests(): List<String> = pending.toList().also { pending.clear() }
+    private val failed = ArrayList<String>()
+    override fun takeFailedRequests(): List<String> = failed.toList().also { failed.clear() }
     private val frames = ArrayList<FrameReport>()
     override fun takeFrameReports(): List<FrameReport> = frames.toList().also { frames.clear() }
     override suspend fun close() { closed = true }

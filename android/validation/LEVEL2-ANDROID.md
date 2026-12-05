@@ -83,3 +83,14 @@ The release build has no live validation button and does not trust user-installe
   them, so a few `appOnly` domains are normal, and the 10% tolerance allows for them.
 - Do not commit `capture.jsonl` or the report. They hold browsing times and the tracker domains a
   persona met. They hold no cookie values or IDs.
+- Check the report's `trackerReach` first. If most tracker contacts never connected (a DNS ad
+  blocker or filter on the network), trackers cannot set cookies or sync IDs, and those checks
+  show "inconclusive". Run on a network without such a filter to test them.
+
+## Cookie diagnostic (DevTools)
+
+`cookie_devtools.js` shows, for every tracker response, the cookies it tried to set (names and
+attributes only), whether Chromium stored or refused each one and why, what happened to each
+tracker request (status, cache, connection refused…) and which cookies the profile holds. Usage
+is in the script's header. It needs a debug build and Node 22+.
+

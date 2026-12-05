@@ -78,6 +78,40 @@ data class Stats(
     val priceChecks: Int = 0,
 )
 
+/**
+ * How much of the tracker traffic actually reaches trackers from this device and network. A page
+ * "tries" a tracker when it requests it; the tracker is "unreachable" on that page when every
+ * request to it failed to connect (typically a DNS ad blocker answering 0.0.0.0).
+ */
+@Serializable
+data class TrackerReach(
+    val tried: Int = 0,
+    val unreachable: Int = 0,
+    /** Unreachable tracker domains with counts (top 30 kept). */
+    val blocked: Map<String, Int> = emptyMap(),
+    val since: Long = 0,
+) {
+    val unreachableShare: Double get() = if (tried == 0) 0.0 else unreachable.toDouble() / tried
+
+    fun add(tried: Collection<String>, unreachable: Collection<String>, now: Long): TrackerReach {
+        val b = blocked.toMutableMap()
+        unreachable.forEach { b[it] = (b[it] ?: 0) + 1 }
+        val top = b.entries.sortedByDescending { it.value }.take(30).associate { it.key to it.value }
+        return TrackerReach(this.tried + tried.size, this.unreachable + unreachable.size, top, if (since == 0L) now else since)
+    }
+
+    /** Plain-language status, or null before anything was measured. */
+    fun summary(): String? {
+        if (tried < 10) return null
+        val pct = (unreachableShare * 100).toInt()
+        return when {
+            pct >= 50 -> "Your network blocks most trackers: $pct% of tracker contacts never connected (likely a DNS ad blocker or filter). Chaff can only add noise for trackers that get through, so its tracker counts here are low; your network is already protecting you."
+            pct >= 10 -> "Some trackers are blocked on this network: $pct% of tracker contacts never connected. Only trackers that connect are counted."
+            else -> "Trackers are reachable from this network ($pct% of tracker contacts failed to connect)."
+        }
+    }
+}
+
 @Serializable
 data class LogEntry(val at: Long, val text: String)
 
@@ -97,6 +131,7 @@ data class ChaffState(
     val flaggedDomains: Map<String, String> = emptyMap(),
     val linked: LinkedState = LinkedState(),
     val probe: ProbeState = ProbeState(),
+    val reach: TrackerReach = TrackerReach(),
 ) {
     /** When the last anonymous session ended (approximately: the latest persona run). */
     val lastAnonymousRunAt: Long get() = personas.values.maxOfOrNull { it.lastRunAt } ?: 0

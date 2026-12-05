@@ -148,6 +148,10 @@ class WebViewBrowser private constructor(
     val history = ConcurrentLinkedQueue<SeenRequest>()
     /** Requests the guard refused. */
     val blocked = ConcurrentLinkedQueue<String>()
+    /** Requests that never reached a server (see [isUnreachable]); drained by [takeFailedRequests]. */
+    private val failed = ConcurrentLinkedQueue<String>()
+    /** With keepHistory: every request URL that never reached a server (kept, not drained). */
+    val failedHistory: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     @Volatile private var pending: CompletableDeferred<LoadResult>? = null
     @Volatile private var dead = false
     /** True from loadUrl until the new navigation starts, so a late "finished" from the old page is ignored. */
@@ -159,6 +163,18 @@ class WebViewBrowser private constructor(
         private const val CALL_TIMEOUT_MS = 8_000L
 
         fun profileName(personaId: String) = "chaff-$personaId"
+
+        /**
+         * True for errors where the request never reached a server: refused or unresolvable
+         * connections (what a DNS ad blocker's 0.0.0.0 answer produces), unreachable addresses and
+         * timeouts. Aborted requests (the page moved on) may have reached the server and are not counted.
+         */
+        fun isUnreachable(code: Int, description: String?): Boolean {
+            val d = description.orEmpty()
+            if (d.contains("ERR_ABORTED")) return false
+            return code == WebViewClient.ERROR_HOST_LOOKUP || code == WebViewClient.ERROR_CONNECT || code == WebViewClient.ERROR_TIMEOUT ||
+                listOf("ERR_CONNECTION_REFUSED", "ERR_NAME_NOT_RESOLVED", "ERR_ADDRESS_INVALID", "ERR_ADDRESS_UNREACHABLE", "ERR_CONNECTION_TIMED_OUT", "ERR_NAME_RESOLUTION_FAILED").any { d.contains(it) }
+        }
 
         val profilesSupported: Boolean get() = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
 
@@ -255,7 +271,6 @@ class WebViewBrowser private constructor(
         val cm = cookieManager(options.profile)
         cm.setAcceptThirdPartyCookies(webView, true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-        android.util.Log.d("ChaffBrowser", "third-party cookies: profile=${cm.acceptThirdPartyCookies(webView)} default=${CookieManager.getInstance().acceptThirdPartyCookies(webView)}")
         webView.setDownloadListener { _, _, _, _, _ -> /* never download */ }
         if (options.frameScripts.isNotEmpty() && frameScriptsSupported) {
             WebViewCompat.addWebMessageListener(webView, "chaffBridgePort", setOf("*")) { _, message, sourceOrigin, _, _ ->
@@ -304,6 +319,11 @@ class WebViewBrowser private constructor(
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) pending?.complete(LoadResult(false, request.url.toString(), "${error.description} (${error.errorCode})"))
+                else if (isUnreachable(error.errorCode, error.description?.toString())) {
+                    val u = options.mapRequestUrl(request.url.toString())
+                    failed.add(u)
+                    if (options.keepHistory) failedHistory.add(u)
+                }
             }
 
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
@@ -394,6 +414,12 @@ class WebViewBrowser private constructor(
         val urls = (o["urls"] as? JsonArray)?.map { options.mapRequestUrl(it.jsonPrimitive.content) } ?: return null
         FrameReport(o["kind"]?.jsonPrimitive?.content ?: "resources", options.mapRequestUrl(o["page"]?.jsonPrimitive?.content ?: origin), urls)
     }.getOrNull()
+
+    override fun takeFailedRequests(): List<String> {
+        val out = ArrayList<String>()
+        while (true) out.add(failed.poll() ?: break)
+        return out
+    }
 
     override fun takeRequests(): List<String> {
         val out = ArrayList<String>()

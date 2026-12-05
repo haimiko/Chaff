@@ -54,6 +54,9 @@ object LiveValidation {
         val pairs = HashMap<String, Int>()
         var idCookies = 0
         var keptTotal = 0
+        var reachTried = 0
+        var reachUnreachable = 0
+        val firstPartyIds = ArrayList<FirstPartyId>()
         for (p in personas) {
             onProgress("Session as ${p.name}")
             val browsers = ArrayList<WebViewBrowser>()
@@ -62,7 +65,12 @@ object LiveValidation {
                     .also { browsers.add(it) }
             }
             val t0 = Instant.now()
+            val reach0 = engine.state.value.reach
             val summary = engine.runForValidation(p.id, factory)
+            val reach1 = engine.state.value.reach
+            val tried = reach1.tried - reach0.tried
+            val unreachable = reach1.unreachable - reach0.unreachable
+            reachTried += tried; reachUnreachable += unreachable
             val t1 = Instant.now()
             val history = browsers.flatMap { it.history.toList() }
             val reports = browsers.flatMap { it.takeFrameReports() }.filter { it.kind == "resources" }
@@ -95,6 +103,14 @@ object LiveValidation {
                 putJsonArray("interceptOnly") { (intercept - counter).sorted().forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
                 putJsonArray("counterOnly") { (counter - intercept).sorted().forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
                 put("syncCalls", syncs.size)
+                putJsonObject("network") {
+                    put("rule", "tracker contacts per page that connected; ones that were refused, unresolvable or timed out never reached the tracker")
+                    put("trackerContactsTried", tried)
+                    put("neverConnected", unreachable)
+                    putJsonArray("blockedDomains") {
+                        reach1.blocked.filter { (k, v) -> v > (reach0.blocked[k] ?: 0) }.keys.sorted().forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
+                    }
+                }
                 put("pass", summary.pages > 0 && ag >= Validation.AGREEMENT_MIN)
             })
 
@@ -104,6 +120,8 @@ object LiveValidation {
             val hosts = (intercept.map { it.substringBefore('/') } + history.mapNotNull { Urls.parse(it.url)?.host }
                 .filter { engine.trackers.isTrackerHost(it) }).distinct()
             val before = trackerCookies(Profiles.persona(p.id), hosts, sites)
+            val firstParty = firstPartyIds(Profiles.persona(p.id), history, browsers.flatMap { it.failedHistory }.toSet())
+            firstPartyIds.addAll(firstParty)
             val nextUrl = Ledger.liveSites(p, engine.state.value.persona(p.id)).firstOrNull()
             val nextOk = nextUrl != null && engine.visitOnce(p.id, nextUrl, Profiles.noiseFactory(ctx))
             val after = trackerCookies(Profiles.persona(p.id), hosts, sites).associateBy { it.key }
@@ -117,6 +135,12 @@ object LiveValidation {
                 put("idCookiesAfterNextRun", after.size)
                 put("persistedSameValue", kept.size)
                 put("persistRate", if (before.isEmpty()) 0.0 else Validation.pct(kept.size.toDouble() / before.size))
+                putJsonArray("firstPartyIds") {
+                    for (f in firstParty) addJsonObject {
+                        put("site", f.site); put("cookie", f.name); put("readBy", f.owner)
+                        putJsonArray("sentTo") { f.sentTo.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
+                    }
+                }
                 putJsonArray("cookies") {
                     for (c in before) addJsonObject {
                         put("name", c.name); put("domain", c.host); put("tracker", c.tracker)
@@ -127,6 +151,11 @@ object LiveValidation {
         }
         val agreementPass = sessions.isNotEmpty() && sessions.all { it["pass"].toString() == "true" }
         val persistPass = idCookies >= Validation.MIN_ID_COOKIES && keptTotal.toDouble() / idCookies >= Validation.PERSIST_MIN
+        // When the network keeps most trackers from connecting (a DNS ad blocker), they cannot set
+        // cookies or sync IDs at all; those checks then say nothing about Chaff and are inconclusive.
+        val blockedShare = if (reachTried == 0) 0.0 else reachUnreachable.toDouble() / reachTried
+        val networkBlocks = blockedShare >= 0.5
+        fun verdict(pass: Boolean) = if (pass) "pass" else if (networkBlocks) "inconclusive" else "fail"
         val report = buildJsonObject {
             put("level", 2)
             put("platform", "android")
@@ -139,6 +168,18 @@ object LiveValidation {
             putJsonArray("sessions") { sessions.forEach { add(it) } }
             putJsonArray("cookies") { cookieChecks.forEach { add(it) } }
             putJsonObject("checks") {
+                putJsonObject("trackerReach") {
+                    put("rule", "share of tracker contacts that connected; below 50% means the network (e.g. a DNS ad blocker) blocks most trackers")
+                    put("tried", reachTried); put("neverConnected", reachUnreachable)
+                    put("connectedPct", Validation.pct(1 - blockedShare))
+                    put("status", if (networkBlocks) "network blocks most trackers" else "trackers reachable")
+                }
+                putJsonObject("firstPartyIds") {
+                    put("rule", "tracker ID cookies set on the visited sites' own domains, and whether a tracker request that connected carried the ID (names only; values never stored)")
+                    put("found", firstPartyIds.size)
+                    put("sentToATracker", firstPartyIds.count { it.sentTo.isNotEmpty() })
+                    putJsonArray("readBy") { firstPartyIds.map { it.owner }.distinct().sorted().forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
+                }
                 putJsonObject("trackerAgreement") {
                     put("rule", "unique tracker domains, request hook vs in-page Resource Timing counter, within 10% for every session")
                     put("pass", agreementPass)
@@ -150,7 +191,7 @@ object LiveValidation {
                 putJsonObject("cookiePersistence") {
                     put("rule", "at least ${Validation.MIN_ID_COOKIES} third-party tracker ID cookies, at least 80% kept with the same value into the next run")
                     put("idCookies", idCookies); put("keptSameValue", keptTotal)
-                    put("pass", persistPass)
+                    put("pass", persistPass); put("status", verdict(persistPass))
                 }
                 putJsonObject("syncCalls") {
                     put("rule", "at least one ID-sync call between two classified trackers")
@@ -158,7 +199,7 @@ object LiveValidation {
                     putJsonArray("topPairs") {
                         pairs.entries.sortedByDescending { it.value }.take(15).forEach { (k, v) -> addJsonObject { put("pair", k); put("count", v) } }
                     }
-                    put("pass", totalSyncs > 0)
+                    put("pass", totalSyncs > 0); put("status", verdict(totalSyncs > 0))
                 }
             }
             put("pass", agreementPass && persistPass && totalSyncs > 0)
@@ -168,6 +209,30 @@ object LiveValidation {
         out.writeText(prettyJson.encodeToString(JsonObject.serializer(), report) + "\n")
         engine.log("Live validation: report written (${if (report["pass"].toString() == "true") "pass" else "not all checks passed"})")
         return out
+    }
+
+    private data class FirstPartyId(val site: String, val name: String, val owner: String, val sentTo: List<String>)
+
+    /**
+     * Tracker ID cookies on the visited sites' own domains (first-party), and which tracker
+     * requests in [history] that connected carried that ID. Values are compared in memory and never kept.
+     */
+    private suspend fun firstPartyIds(profile: String, history: Collection<SeenRequest>, neverConnected: Set<String>): List<FirstPartyId> {
+        val engine = ChaffApp.engine
+        val siteHosts = history.filter { it.mainFrame }.mapNotNull { Urls.parse(it.url)?.host }.distinct()
+        // Only requests that connected count as delivering the ID.
+        val trackerUrls = history.map { it.url }.filter { it !in neverConnected && engine.trackers.classify(it) != null }
+        val out = LinkedHashMap<String, FirstPartyId>()
+        for (h in siteHosts) {
+            for ((name, value) in WebViewBrowser.cookiePairs(profile, "https://$h/")) {
+                val owner = Validation.firstPartyIdOwner(name) ?: continue
+                val forms = Validation.idForms(name, value)
+                val sentTo = trackerUrls.filter { Validation.carriesId(it, forms) }.mapNotNull { engine.trackers.classify(it)?.domain }.distinct().sorted()
+                val site = Urls.siteOf(h)
+                out.putIfAbsent("$site|$name", FirstPartyId(site, name, owner, sentTo))
+            }
+        }
+        return out.values.toList()
     }
 
     private data class IdCookie(val name: String, val host: String, val tracker: String, val hash: String) {

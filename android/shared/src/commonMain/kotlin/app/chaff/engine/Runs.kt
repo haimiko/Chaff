@@ -56,7 +56,7 @@ suspend fun ChaffEngine.runPriceCheck(
 private suspend fun ChaffEngine.readPrices(b: NoiseBrowser, url: String): PriceSide {
     b.takeRequests()
     val r = b.load(url)
-    if (!r.ok) return PriceCheck.side(null, b.takeRequests(), trackers, r.error)
+    if (!r.ok) return PriceCheck.side(null, b.takeReach().reached, trackers, r.error)
     var raw = PriceCheck.parseRaw(b.call("prices"))
     var waited = 0L
     while (waited < pacing.pricePollForMs && !cancelRequested) {
@@ -65,7 +65,7 @@ private suspend fun ChaffEngine.readPrices(b: NoiseBrowser, url: String): PriceS
         waited += pacing.pricePollEveryMs.coerceAtLeast(1)
         raw = PriceCheck.parseRaw(b.call("prices"))
     }
-    return PriceCheck.side(raw, b.takeRequests(), trackers)
+    return PriceCheck.side(raw, b.takeReach().reached, trackers)
 }
 
 /**

@@ -23,6 +23,12 @@ interface NoiseBrowser {
     fun takeRequests(): List<String>
 
     /**
+     * Request URLs since the last call that never reached a server: refused, unresolvable or
+     * timed-out connections (a DNS ad blocker, a firewall). Each also appears in [takeRequests].
+     */
+    fun takeFailedRequests(): List<String> = emptyList()
+
+    /**
      * Reports posted by scripts injected into every frame (validation counter, ad reader), since
      * the last call. Browsers without frame scripts return nothing.
      */
@@ -86,3 +92,19 @@ object SearchResults {
         return pick.origin + "/"
     }
 }
+
+/** Requests since the last call that reached a server, and the ones that did not. */
+data class Reach(val reached: List<String>, val unreachable: List<String>)
+
+fun NoiseBrowser.takeReach(): Reach {
+    val all = takeRequests()
+    val failed = takeFailedRequests().groupingBy { it }.eachCount().toMutableMap()
+    val reached = ArrayList<String>(all.size)
+    val unreachable = ArrayList<String>()
+    for (u in all) {
+        val n = failed[u] ?: 0
+        if (n > 0) { failed[u] = n - 1; unreachable.add(u) } else reached.add(u)
+    }
+    return Reach(reached, unreachable)
+}
+
