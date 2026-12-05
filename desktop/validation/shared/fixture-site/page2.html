@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fixture Bakery: sourdough</title></head>
+<body style="min-height:3000px;font-family:sans-serif">
+<h1>Our sourdough</h1>
+<p>This page embeds an ad frame (which syncs its ID with a broker) and calls a pricing API.</p>
+<iframe src="{{T:ads.tracker-a.test}}/frame.html?p=page2" width="300" height="250" title="ad"></iframe>
+<ul>
+  <li><a href="/page3.html">Opening hours (same site: the one link that may be followed)</a></li>
+  <li><a href="/account/settings">Account (unsafe: never followed)</a></li>
+  <li><a href="/download.zip">Recipes archive (a file: never followed)</a></li>
+</ul>
+<script>
+  fetch('{{T:api.tracker-d.test}}/v1/event?p=page2', { mode: 'no-cors' }).catch(function () {});
+</script>
+</body></html>

@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "note": "Expected results for Chaff's level 1 fixture. Tracker URLs are written host + path; with the path scheme (mobile) a request for host H and path P arrives as /t/H/P on the fixture server. Tracker keys and categories come from ../fixture-trackers.json.",
+  "site": "site.fixture.test",
+  "landing": "/index.html",
+  "pages": {
+    "/index.html": {
+      "trackers": [
+        { "url": "cdn.tracker-a.test/tag.js?p=index", "key": "tracker-a.test", "category": "advertising", "how": "script tag" },
+        { "url": "ads.tracker-a.test/pixel.gif?p=index", "key": "tracker-a.test", "category": "advertising", "how": "image" },
+        { "url": "px.tracker-b.test/collect?p=index&via=js", "key": "px.tracker-b.test/collect", "category": "analytics", "how": "inserted by script (needs JavaScript)" },
+        { "url": "px.tracker-b.test/collect?p=index&via=lazy", "key": "px.tracker-b.test/collect", "category": "analytics", "how": "lazy: first scroll or wheel" }
+      ],
+      "notTrackers": ["site.fixture.test/local.gif"],
+      "follow": "/page2.html",
+      "neverFollow": ["/logout", "/files/report.pdf", "offsite.fixture-other.test/", "/p-nofollow.html"]
+    },
+    "/page2.html": {
+      "trackers": [
+        { "url": "ads.tracker-a.test/frame.html?p=page2", "key": "tracker-a.test", "category": "advertising", "how": "ad iframe" },
+        { "url": "sync.broker-c.test/match?id=fixture-uid-123&partner=tracker-a", "key": "broker-c.test", "category": "data_broker", "how": "image inside the ad iframe (ID sync)", "frame": "ads.tracker-a.test/frame.html?p=page2" },
+        { "url": "api.tracker-d.test/v1/event?p=page2", "key": "api.tracker-d.test", "category": "pricing", "how": "fetch" }
+      ],
+      "notTrackers": [],
+      "follow": "/page3.html",
+      "neverFollow": ["/account/settings", "/download.zip"]
+    },
+    "/page3.html": {
+      "trackers": [
+        { "url": "cdn.tracker-a.test/tag.js?p=page3", "key": "tracker-a.test", "category": "advertising", "how": "script tag" },
+        { "url": "px.tracker-b.test/collect?p=page3", "key": "px.tracker-b.test/collect", "category": "analytics", "how": "image" }
+      ],
+      "notTrackers": ["px.tracker-b.test/static/logo.gif", "untracked.fixture-cdn.test/x.gif"],
+      "follow": null,
+      "neverFollow": ["/cart", "/promo", "offsite.fixture-other.test/hours", "/page3.html (itself)"]
+    }
+  },
+  "expected": {
+    "trackerRequests": 9,
+    "byKey": { "tracker-a.test": 4, "px.tracker-b.test/collect": 3, "broker-c.test": 1, "api.tracker-d.test": 1 },
+    "byCategory": { "advertising": 4, "analytics": 3, "data_broker": 1, "pricing": 1 },
+    "syncCalls": 1,
+    "pagesVisited": 3,
+    "trackersFedPerPage": { "/index.html": 2, "/page2.html": 3, "/page3.html": 2 },
+    "points": 30
+  },
+  "health": {
+    "/broken": { "status": 500, "expect": "one strike, no page credited, no points" },
+    "/challenge": { "expect": "marked as a bot challenge and skipped; the form on it is never submitted; removed after 3 strikes" }
+  },
+  "neverRequested": ["/logout", "/files/report.pdf", "/p-nofollow.html", "/account/settings", "/download.zip", "/cart", "/promo", "/challenge/solve", "offsite.fixture-other.test"]
+}

@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "note": "Chaff's validation seed list: per persona, shop pages on retailers that run retargeting. During a level 3 study each selected persona views these pages once a day (view only: nothing is added to a cart, no form is filled). Retailer domains also count as 'seeded' when an ad for them shows up.",
+  "seeds": {
+    "sourdough-baker": [
+      "https://shop.kingarthurbaking.com/",
+      "https://www.williams-sonoma.com/shop/bakeware/",
+      "https://www.breadtopia.com/store/"
+    ],
+    "suburban-homeowner": [
+      "https://www.homedepot.com/s/leaf%20blower",
+      "https://www.lowes.com/search?searchTerm=gutter%20guards",
+      "https://www.wayfair.com/keyword.php?keyword=patio+furniture"
+    ],
+    "fly-fisher": [
+      "https://www.orvis.com/fly-fishing-rods",
+      "https://www.basspro.com/shop/en/fly-fishing",
+      "https://www.sierra.com/s~fly-fishing/"
+    ],
+    "beekeeper": [
+      "https://www.mannlakeltd.com/",
+      "https://www.betterbee.com/",
+      "https://www.dadant.com/"
+    ],
+    "stargazer": [
+      "https://www.highpointscientific.com/telescopes",
+      "https://www.bhphotovideo.com/c/buy/telescopes/ci/4381",
+      "https://www.celestron.com/collections/telescopes"
+    ],
+    "synth-collector": [
+      "https://www.sweetwater.com/c1015--Synthesizers",
+      "https://www.guitarcenter.com/Synthesizers/",
+      "https://www.thomann.de/intl/synthesizers.html"
+    ],
+    "thru-hiker": [
+      "https://www.backcountry.com/hiking-backpacks",
+      "https://www.rei.com/c/backpacking-packs",
+      "https://www.moosejaw.com/"
+    ],
+    "pitmaster": [
+      "https://www.traeger.com/grills",
+      "https://www.weber.com/US/en/grills/",
+      "https://www.homedepot.com/s/smoker"
+    ],
+    "plant-parent": [
+      "https://www.thesill.com/",
+      "https://bloomscape.com/",
+      "https://www.costafarms.com/"
+    ],
+    "board-gamer": [
+      "https://www.miniaturemarket.com/",
+      "https://www.target.com/s?searchTerm=board+games",
+      "https://www.barnesandnoble.com/b/toys-games/games/board-games/_/N-1z0zzb0Z1z141tk"
+    ],
+    "yarn-hoarder": [
+      "https://www.lovecrafts.com/en-us/l/yarn",
+      "https://www.weareknitters.com/",
+      "https://www.joann.com/yarn/"
+    ],
+    "bike-commuter": [
+      "https://www.rei.com/c/bikes",
+      "https://www.trekbikes.com/us/en_US/bikes/c/B100/",
+      "https://www.performancebike.com/"
+    ]
+  }
+}

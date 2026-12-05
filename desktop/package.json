@@ -1,0 +1,78 @@
+{
+  "name": "chaff",
+  "productName": "Chaff",
+  "version": "0.1.0",
+  "description": "Chaff: browsing-noise generator for Windows",
+  "author": "Chaff contributors",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "icons": "node scripts/make-icons.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:live": "node --test --test-timeout=900000 \"test-live/**/*.test.js\"",
+    "test:app": "node scripts/app-check.js",
+    "smoke": "node scripts/smoke.js",
+    "validate:live": "node validation/level2.js",
+    "dist": "electron-builder --win nsis portable --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "playwright-core": "^1.65.2"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.chaff.desktop",
+    "productName": "Chaff",
+    "copyright": "Chaff contributors",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/playwright-core/**"
+    ],
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Chaff",
+      "artifactName": "Chaff-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "Chaff-Portable-${version}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "fexare",
+      "repo": "myOpenFrankOS"
+    }
+  },
+  "license": "MIT"
+}

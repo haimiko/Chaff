@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "note": "Test-only tracker list for the level 1 fixture. Made-up .test hosts; never shipped in the app's tracker list.",
+  "categories": {
+    "advertising": { "label": "Advertising", "description": "Fixture ad network." },
+    "analytics": { "label": "Analytics", "description": "Fixture analytics collector." },
+    "data_broker": { "label": "Data broker", "description": "Fixture ID-sync broker." },
+    "pricing": { "label": "Personalization / pricing", "description": "Fixture pricing script." }
+  },
+  "domains": {
+    "tracker-a.test": ["Tracker A", "advertising"],
+    "px.tracker-b.test/collect": ["Tracker B", "analytics"],
+    "broker-c.test": ["Broker C", "data_broker"],
+    "api.tracker-d.test": ["Tracker D", "pricing"]
+  }
+}
