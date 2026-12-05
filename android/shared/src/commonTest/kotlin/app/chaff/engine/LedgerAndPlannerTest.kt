@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal val testPersona = Persona(
-    id = "p1", name = "Tester", unlockPoints = 0,
+    id = "p1", name = "Tester", defaultOn = true,
     sites = (1..6).map { "https://site$it.example/" },
     searches = listOf("query one", "query two", "query three"),
 )
@@ -126,21 +126,10 @@ class ProgressTest {
         assertEquals(2, Progress.streak(listOf("2026-12-31", "2027-01-01"), "2027-01-01"))
     }
 
-    @Test fun ranksAndPoints() {
-        assertEquals("Whisper", Progress.rank(0).current.title)
-        assertEquals(50, Progress.rank(250).progressPercent)
-        assertEquals("Murmur", Progress.rank(500).current.title)
-        val top = Progress.rank(1_000_000)
-        assertEquals("Ghost in the Feed", top.current.title)
-        assertNull(top.next)
-        assertEquals(100, top.progressPercent)
-        val s = ChaffState(stats = Stats(pages = 3, trackers = 7))
-        assertEquals(37, Progress.points(s))
-    }
 }
 
 class PlannerTest {
-    private val catalog = Catalog(listOf(testPersona, testPersona.copy(id = "locked", unlockPoints = 999), testPersona.copy(id = "p3")))
+    private val catalog = Catalog(listOf(testPersona, testPersona.copy(id = "dormant", defaultOn = false), testPersona.copy(id = "p3")))
 
     @Test fun planHasFiveToEightStepsWithSearches() {
         val rng = Random(11)
@@ -158,19 +147,26 @@ class PlannerTest {
         assertTrue(steps.isNotEmpty() && steps.all { it is Step.Search })
     }
 
-    @Test fun pickRespectsLocksAndOffWeight() {
+    @Test fun pickUsesOnlyPersonasThatAreOn() {
+        // "dormant" is not defaultOn, so it is off until the user turns it on.
         val s = ChaffState(settings = Settings(personaWeights = mapOf("p3" to PersonaWeight.OFF)))
         val rng = Random(5)
         repeat(100) { assertEquals("p1", Planner.pickPersona(catalog, s, rng)!!.id) }
         val none = ChaffState(settings = Settings(personaWeights = mapOf("p1" to PersonaWeight.OFF, "p3" to PersonaWeight.OFF)))
         assertNull(Planner.pickPersona(catalog, none, rng))
-        assertNotNull(Planner.pickPersona(catalog, none, rng, requireUnlocked = false)) // "locked" persona
+        assertTrue(Planner.eligible(catalog, none).isEmpty())
+        // Any weight but Off counts as on.
+        val dormantLow = none.copy(settings = none.settings.copy(personaWeights = none.settings.personaWeights + ("dormant" to PersonaWeight.LOW)))
+        assertEquals("dormant", Planner.pickPersona(catalog, dormantLow, rng)!!.id)
     }
 
     @Test fun schedulerGates() {
         val ok = Conditions(localHour = 12, onWifi = true, charging = false, idle = false)
         val on = ChaffState(settings = Settings(backgroundEnabled = true))
         assertEquals("Background mode is off", Scheduler.blockedReason(ChaffState(), ok, "d"))
+        assertNull(Scheduler.blockedReason(on, ok, "d", catalog))
+        val allOff = on.copy(settings = on.settings.copy(personaWeights = mapOf("p1" to PersonaWeight.OFF, "p3" to PersonaWeight.OFF)))
+        assertEquals(Scheduler.NO_PERSONAS, Scheduler.blockedReason(allOff, ok, "d", catalog))
         assertNull(Scheduler.blockedReason(on, ok, "d"))
         assertEquals("Waiting for Wi-Fi", Scheduler.blockedReason(on, ok.copy(onWifi = false), "d"))
         assertNull(Scheduler.blockedReason(on.copy(settings = on.settings.copy(wifiOnly = false)), ok.copy(onWifi = false), "d"))

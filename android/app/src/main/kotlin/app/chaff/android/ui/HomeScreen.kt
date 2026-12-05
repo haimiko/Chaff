@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chaff.android.ChaffApp
 import app.chaff.android.NoiseService
 import app.chaff.engine.Ledger
+import app.chaff.engine.Planner
 import app.chaff.engine.Progress
 import app.chaff.engine.RunKind
 
@@ -40,8 +41,7 @@ fun HomeScreen(modifier: Modifier, onWatch: () -> Unit, onPersonas: () -> Unit) 
     val live by engine.live.collectAsStateWithLifecycle()
     val status by ChaffApp.instance.schedulerStatus.collectAsStateWithLifecycle()
     val today = engine.today()
-    val points = Progress.points(s)
-    val rank = Progress.rank(points)
+    val personasOn = Planner.eligible(engine.catalog, s).size
     val streak = Progress.streak(s.stats.activityDates, today)
     val day = s.stats.today.on(today)
 
@@ -55,16 +55,13 @@ fun HomeScreen(modifier: Modifier, onWatch: () -> Unit, onPersonas: () -> Unit) 
                 Hint("Browsing noise, so trackers profile someone who isn't you.")
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("$points pts", color = Accent, fontWeight = FontWeight.Bold)
                 Text(if (streak > 0) "${plural(streak, "day")} streak" else "no streak yet", color = Muted, fontSize = 12.sp)
             }
         }
-        Section(null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(rank.current.title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(rank.next?.let { "${it.threshold - points} pts to ${it.title}" } ?: "Top rank", color = Muted, fontSize = 12.sp)
-            }
-            LinearProgressIndicator(progress = { rank.progressPercent / 100f }, modifier = Modifier.fillMaxWidth(), color = if (rank.next == null) Good else Accent, trackColor = Surface2)
+        if (personasOn == 0) Section(null) {
+            Text("All personas are off", fontWeight = FontWeight.SemiBold, color = Accent)
+            Hint("Sessions won't start until you turn on at least one persona.")
+            Button(onClick = onPersonas) { Text("Turn on a persona") }
         }
 
         Section("Now") {
@@ -102,7 +99,7 @@ fun HomeScreen(modifier: Modifier, onWatch: () -> Unit, onPersonas: () -> Unit) 
                 Spacer(Modifier.height(4.dp))
                 val left = Ledger.manualRemaining(s, today)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Button(enabled = left > 0, onClick = { NoiseService.send(ctx, NoiseService.ACTION_RUN_NOW) }) { Text("Run a session now") }
+                    Button(enabled = left > 0 && personasOn > 0, onClick = { NoiseService.send(ctx, NoiseService.ACTION_RUN_NOW) }) { Text("Run a session now") }
                     Spacer(Modifier.width(12.dp))
                     Hint("${plural(left, "manual session")} left today")
                 }
@@ -116,19 +113,13 @@ fun HomeScreen(modifier: Modifier, onWatch: () -> Unit, onPersonas: () -> Unit) 
 
         Section("Scramble") {
             val blocker = engine.scrambleBlocker()
-            val locked = points < Progress.SCRAMBLE_UNLOCK
-            Hint("Mixes two sites from every unlocked persona into one shuffled run, each in its own profile. Each persona used costs one manual session.")
-            if (locked) {
-                Text("🔒 ${Progress.SCRAMBLE_UNLOCK} pts (you have $points)", color = Muted)
-            } else {
-                Button(enabled = blocker == null, onClick = { NoiseService.send(ctx, NoiseService.ACTION_SCRAMBLE) }) { Text("Scramble everything") }
-                if (blocker != null && !live.running) Hint(blocker)
-            }
+            Hint("Mixes two sites from every persona that is on into one shuffled run, each in its own profile. Each persona used costs one manual session.")
+            Button(enabled = blocker == null, onClick = { NoiseService.send(ctx, NoiseService.ACTION_SCRAMBLE) }) { Text("Scramble everything") }
+            if (blocker != null && !live.running) Hint(blocker)
         }
 
         Section("Personas") {
-            val unlocked = engine.catalog.personas.count { Progress.isUnlocked(it, points) }
-            Hint("$unlocked of ${engine.catalog.personas.size} personas unlocked. Pages and tracker contacts earn points; points unlock more personas.")
+            Hint("$personasOn of ${engine.catalog.personas.size} personas on. You choose which ones run; only those that are on take part in sessions.")
             OutlinedButton(onClick = onPersonas) { Text("Choose personas") }
         }
 

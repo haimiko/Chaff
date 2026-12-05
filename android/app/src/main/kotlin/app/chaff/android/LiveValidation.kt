@@ -4,7 +4,6 @@ import android.content.Context
 import app.chaff.engine.BrowserFactory
 import app.chaff.engine.Ledger
 import app.chaff.engine.Planner
-import app.chaff.engine.Progress
 import app.chaff.engine.Urls
 import app.chaff.engine.Validation
 import app.chaff.engine.runForValidation
@@ -47,7 +46,7 @@ object LiveValidation {
         val app = ChaffApp.instance
         val started = Instant.now()
         val s0 = engine.state.value
-        val personas = Planner.eligible(engine.catalog, s0).filter { !it.sensitive && Progress.isUnlocked(it, Progress.points(s0)) }.take(SESSIONS)
+        val personas = Planner.eligible(engine.catalog, s0).filter { !it.sensitive }.take(SESSIONS)
         val sessions = ArrayList<JsonObject>()
         val cookieChecks = ArrayList<JsonObject>()
         var totalSyncs = 0

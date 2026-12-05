@@ -9,7 +9,6 @@ import app.chaff.engine.Ledger
 import app.chaff.engine.Pacing
 import app.chaff.engine.Persona
 import app.chaff.engine.Platform
-import app.chaff.engine.Progress
 import app.chaff.engine.TrackerList
 import app.chaff.engine.Validation
 import app.chaff.engine.runForValidation
@@ -35,7 +34,7 @@ import org.junit.runner.RunWith
  * fixture site, served from inside the test, with the test-only tracker list. Both counters
  * (shouldInterceptRequest and counter.js Resource Timing reports) must match the manifest
  * exactly; only the safe link is followed; the 500 page and the challenge page take strikes and
- * are removed after three; points are credited only for pages actually visited.
+ * are removed after three; only pages actually visited are counted.
  */
 @RunWith(AndroidJUnit4::class)
 class Level1FixtureTest {
@@ -104,7 +103,7 @@ class Level1FixtureTest {
             "syncCalls" to (syncs.size == expected["syncCalls"]!!.jsonPrimitive.int),
             "pagesVisited" to (summary.pages == expected["pagesVisited"]!!.jsonPrimitive.int),
             "trackersFed" to (summary.trackers == expected["trackersFedPerPage"]!!.jsonObject.values.sumOf { it.jsonPrimitive.int }),
-            "page points" to (st.stats.pages * Progress.POINTS_PER_PAGE == expected["points"]!!.jsonPrimitive.int),
+            "pages counted" to (st.stats.pages == expected["pagesVisited"]!!.jsonPrimitive.int),
             "safe links followed" to listOf("/page2.html", "/page3.html").all { p -> server.requests.any { it.host == FixtureServer.SITE_HOST && it.path == p } },
             "never requested" to manifest["neverRequested"]!!.jsonArray.map { it.jsonPrimitive.content }.none { bad ->
                 server.requests.any { r -> if (bad.startsWith("/")) r.host == FixtureServer.SITE_HOST && r.path.substringBefore('?') == bad else r.host == bad }

@@ -33,19 +33,23 @@ class StateTest {
         assertEquals(LinkedState(), old.linked)
     }
 
-    @Test fun sensitivePersonasDefaultToOff() {
-        val sensitive = testPersona.copy(id = "gut", sensitive = true)
+    @Test fun onlyDefaultOnPersonasStartOnAndSensitiveNeverDo() {
+        // Sensitive personas are never on by default, even if a catalogue marked one defaultOn.
+        val sensitive = testPersona.copy(id = "gut", sensitive = true, defaultOn = true)
+        val plain = testPersona.copy(id = "plain", defaultOn = false)
         assertEquals(PersonaWeight.OFF, Settings().weightOf(sensitive))
         assertEquals(PersonaWeight.NORMAL, Settings().weightOf(testPersona))
+        assertEquals(PersonaWeight.OFF, Settings().weightOf(plain))
+        assertTrue(Settings(personaWeights = mapOf("plain" to PersonaWeight.LOW)).isOn(plain))
         assertEquals(PersonaWeight.LOW, Settings(personaWeights = mapOf("gut" to PersonaWeight.LOW)).weightOf(sensitive))
-        val catalog = Catalog(listOf(testPersona, sensitive))
+        val catalog = Catalog(listOf(testPersona, sensitive, plain))
         assertEquals(listOf(testPersona), Planner.eligible(catalog, ChaffState()))
     }
 
     @Test fun resetStatsClearsScansToo() {
         val s = ChaffState(flaggedDomains = mapOf("a" to "b"), stats = Stats(pages = 3, priceChecks = 2))
         val r = Ledger.resetStats(s)
-        assertEquals(0, Progress.points(r))
+        assertEquals(Stats(), r.stats)
         assertTrue(r.flaggedDomains.isEmpty())
     }
 }

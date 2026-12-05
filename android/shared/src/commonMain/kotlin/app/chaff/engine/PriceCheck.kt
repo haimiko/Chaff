@@ -20,8 +20,6 @@ object PriceCheck {
     const val POLL_EVERY_MS = 1_500L
     const val POLL_FOR_MS = 15_000L
     const val GAP_BETWEEN_SIDES_MS = 3_000L
-    const val POINTS_PER_CHECK = 10
-    const val POINTS_PER_FLAGGED_DOMAIN = 250
 
     const val SIGNAL_PRICING_TRACKER = "pricing_tracker"
     const val SIGNAL_PRICE_GAP = "price_gap"
@@ -115,7 +113,7 @@ object PriceCheck {
         return out
     }
 
-    /** Records a finished comparison: history (last 100), flagged domains (first reason kept), points. */
+    /** Records a finished comparison: history (last 100), flagged domains (first reason kept), the count. */
     fun record(s: ChaffState, r: PriceCheckRecord): ChaffState {
         val domain = Urls.bareHost(r.url) ?: r.url
         val flagged = if (r.signals.isNotEmpty() && domain !in s.flaggedDomains) s.flaggedDomains + (domain to r.signals.joinToString(", ")) else s.flaggedDomains

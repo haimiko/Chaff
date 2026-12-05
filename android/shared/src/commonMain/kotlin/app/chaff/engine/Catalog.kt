@@ -1,5 +1,6 @@
 package app.chaff.engine
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -14,17 +15,22 @@ data class Persona(
     val name: String,
     val emoji: String = "",
     val blurb: String = "",
-    val unlockPoints: Int = 0,
-    val sites: List<String> = emptyList(),
+    /** The persona's public pages ("urls" in the shared catalogue). */
+    @SerialName("urls") val sites: List<String> = emptyList(),
     val searches: List<String> = emptyList(),
-    /** Health, pregnancy, money and similar themes: off until the user switches them on. */
+    /** Health, pregnancy, money and similar themes: never on by default. */
     val sensitive: Boolean = false,
+    /** On after a fresh install. */
+    val defaultOn: Boolean = false,
 )
 
 @Serializable
 private data class PersonaFile(val version: Int = 1, val personas: List<Persona>)
 
-/** The built-in persona roster (personas.json, shared with iOS). Shipped lists are read-only. */
+/**
+ * The built-in persona roster: personas.json, a copy of the repository's shared/personas.json
+ * (schema version 3; the desktop-only "icon" field is ignored). Shipped lists are read-only.
+ */
 class Catalog(val personas: List<Persona>) {
     private val byId = personas.associateBy { it.id }
     operator fun get(id: String): Persona? = byId[id]

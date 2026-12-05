@@ -41,11 +41,10 @@
     "byCategory": { "advertising": 4, "analytics": 3, "data_broker": 1, "pricing": 1 },
     "syncCalls": 1,
     "pagesVisited": 3,
-    "trackersFedPerPage": { "/index.html": 2, "/page2.html": 3, "/page3.html": 2 },
-    "points": 30
+    "trackersFedPerPage": { "/index.html": 2, "/page2.html": 3, "/page3.html": 2 }
   },
   "health": {
-    "/broken": { "status": 500, "expect": "one strike, no page credited, no points" },
+    "/broken": { "status": 500, "expect": "one strike, no page or tracker credited" },
     "/challenge": { "expect": "marked as a bot challenge and skipped; the form on it is never submitted; removed after 3 strikes" }
   },
   "neverRequested": ["/logout", "/files/report.pdf", "/p-nofollow.html", "/account/settings", "/download.zip", "/cart", "/promo", "/challenge/solve", "offsite.fixture-other.test"]

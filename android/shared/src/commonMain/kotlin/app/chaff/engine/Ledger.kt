@@ -121,34 +121,8 @@ object Ledger {
     )
 }
 
-/** Points, ranks, persona unlocks and streaks. Chaff's own scheme; see README for the numbers. */
+/** The activity streak. */
 object Progress {
-    const val POINTS_PER_PAGE = 10
-    const val POINTS_PER_TRACKER = 1
-    const val SCRAMBLE_UNLOCK = 3000
-
-    data class Rank(val title: String, val threshold: Int)
-
-    val ranks = listOf(
-        Rank("Whisper", 0), Rank("Murmur", 500), Rank("Static", 2000),
-        Rank("Crowd Noise", 6000), Rank("Smokescreen", 15000), Rank("Ghost in the Feed", 40000),
-    )
-
-    fun points(s: ChaffState): Int = s.stats.pages * POINTS_PER_PAGE + s.stats.trackers * POINTS_PER_TRACKER +
-        s.stats.priceChecks * PriceCheck.POINTS_PER_CHECK + s.flaggedDomains.size * PriceCheck.POINTS_PER_FLAGGED_DOMAIN
-
-    data class RankInfo(val current: Rank, val next: Rank?, val progressPercent: Int)
-
-    fun rank(points: Int): RankInfo {
-        val idx = ranks.indexOfLast { points >= it.threshold }.coerceAtLeast(0)
-        val cur = ranks[idx]
-        val next = ranks.getOrNull(idx + 1)
-        val pct = if (next == null) 100 else (((points - cur.threshold) * 100.0) / (next.threshold - cur.threshold)).toInt().coerceIn(0, 100)
-        return RankInfo(cur, next, pct)
-    }
-
-    fun isUnlocked(p: Persona, points: Int): Boolean = points >= p.unlockPoints
-
     /**
      * Consecutive days with activity ending today, or ending yesterday when today has none yet.
      * Dates are local calendar dates (YYYY-MM-DD) throughout.

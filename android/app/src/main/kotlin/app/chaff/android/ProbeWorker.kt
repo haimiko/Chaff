@@ -69,7 +69,7 @@ class ProbeWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
 
 /** One probe run: seed (if not done today), then one probe cycle. Shared by the worker and the "run now" button. */
 object ProbeRun {
-    /** Up to two seeded personas that are switched on and unlocked. */
+    /** Up to two seeded personas that are switched on. */
     fun personas(): List<String> {
         val engine = ChaffApp.engine
         val cfg = ChaffApp.instance.probeConfig

@@ -15,12 +15,12 @@ purpose, changed for Android or on purpose (reason given); **Left out** = delibe
 | Searches | Done | Real searches, 1–2 per session on DuckDuckGo HTML or Bing; an organic result is then opened (ads, search/social platforms and tracker domains skipped). |
 | Synthetic referrers | Left out | Deceptive. Only real referrers (previous page / results page) are sent. |
 | Background mode | Adapted | Android has no OS idle time: sessions are spread over the day (2/5/10 per day, ±50% jitter) and gated by Wi-Fi / charging / active hours / screen off. Foreground service with a persistent notification plus an inexact alarm; honest about Doze. |
-| Background respects locks and credits only visited pages | Done | Picks unlocked personas only; points and stats count pages actually visited. |
+| Background runs only chosen personas and credits only visited pages | Done | Picks only personas that are switched on; stats count pages actually visited. With every persona off, no session starts. |
 | Background sessions can be stopped | Done | Stop from the notification or the app; with "not in use" on, a session stops when the screen comes on. |
-| Persona and site weighting | Done | The user's Off/Low/Normal/High per persona, nudged toward personas that have run less; sites with strikes are tried less. |
+| Persona and site weighting | Done | An on/off switch and an Off/Low/Normal/High weight per persona ("on" is any weight but Off), nudged toward personas that have run less; sites with strikes are tried less. |
 | Manual run with a daily budget | Done | 10 manual sessions a day, 10–30 s gaps; the budget resets on the local date. |
 | Safe-link rules | Done | Same-site http(s) only; skips nofollow/sponsored/ugc, ads, accounts, carts, logout/password/subscribe/donate paths, downloads and click-ID links. |
-| Scramble | Done | Two sites from every unlocked persona, shuffled, each in its own profile; unlocks at 3,000 points. |
+| Scramble | Done | Two sites from every persona that is on, shuffled, each in its own profile. |
 | Site health | Done | A challenge page or HTTP ≥ 400 is a strike; 3 strikes remove a site; failures on followed links do not count against the landing site. |
 | Site overrides | Done | Up to 50 user-added sites, oldest evicted; stored in the state file. |
 | Site discovery | Adapted | Opt-in, off by default (it sends an extra search). Excludes sites any persona already uses, big platforms and trackers. |
@@ -30,8 +30,9 @@ purpose, changed for Android or on purpose (reason given); **Left out** = delibe
 
 | Feature | Status | Notes |
 |---|---|---|
-| Personas with their own sites and searches | Done | 16 original Chaff personas (`shared/assets/personas.json`), every site checked in the WebView (`SiteHealthTest`). A fictional "Suburban Homeowner" stands in for a real-place persona. Gut Health, Expecting Parent and Crypto Watcher are included but labelled **Sensitive** and **off by default**; they never run in linked-account sessions. |
-| Icons, locked tiles, run-count colouring | Done | Emoji icons; locked tiles show the points needed; tiles tint by 0/1/2/3+ runs. |
+| Personas with their own sites and searches | Done | The 30 personas of the shared Chaff catalogue (`shared/personas.json` at the repository root, copied to `shared/assets/personas.json`; a test fails if the copy drifts). A fictional "Suburban Homeowner" stands in for a real-place persona. Gut Health, Parent-to-Be and Day Trader are included but labelled **Sensitive** and never on by default; they never run in linked-account sessions. The earlier 16 personas' sites were checked in the WebView (`SiteHealthTest`); the shared catalogue's have not been yet. |
+| The user decides what runs | Done | Every persona is available and has its own switch. A fresh install turns on the six `defaultOn` personas. Turning a sensitive one on shows a short note first. Installs from 0.1.0 keep their choices and stats under the new ids; personas new to them start off unless `defaultOn`. |
+| Icons, run-count colouring | Done | Emoji icons; tiles tint by 0/1/2/3+ runs. |
 | Add a site after removals | Done | Prompt after 2 removals; adding a site is always available in the persona sheet. |
 
 ## Measurement
@@ -44,13 +45,12 @@ purpose, changed for Android or on purpose (reason given); **Left out** = delibe
 | Tracker list and categories | Done | Shared `trackers.json` with category descriptions shown in Activity. |
 | Tracker stats | Done | Tracker contacts (distinct tracker domains per page), top domains and per-category counts. |
 
-## Points and progress
+## Progress
 
 | Feature | Status | Notes |
 |---|---|---|
-| Points | Done | 10 per page visited + 1 per tracker contact + 10 per price check + 250 per domain first flagged by the price check. |
-| Persona unlock tiers | Done | 4 personas free, then 300 … 5,000 points. |
-| Ranks with a progress bar | Done | Own names and thresholds (Whisper → Ghost in the Feed). |
+| Points, ranks, persona unlocks | Removed | Dropped at the owner's request: every persona is available, and the user chooses which run. Older saved state still loads. |
+| Plain stats | Done | Pages, sessions, tracker contacts (connected and blocked), top tracker domains, per-persona counts. |
 | Streaks | Done | Local dates throughout. |
 
 ## App
@@ -65,7 +65,7 @@ purpose, changed for Android or on purpose (reason given); **Left out** = delibe
 | Auto-update | Left out | App stores / sideloading; no update server. |
 | Settings | Done | Background on/off, intensity, active hours, Wi-Fi only, charging only, not in use, resume after restart, search engine, discovery, validation probe, clear noise profiles, reset stats, battery-optimisation shortcut, report an issue. |
 | Saved state | Done | One JSON state file in private storage, written atomically (temp file + rename). |
-| Screens | Done | Home (rank, status, today, Scramble, recent log), Personas, Activity (totals, per persona, trackers, categories, log), Tools (price check, validation, linked accounts), Settings (with privacy text). |
+| Screens | Done | Home (status, streak, today, Scramble, how many personas are on, recent log), Personas, Activity (totals, per persona, trackers, categories, log), Tools (price check, validation, linked accounts), Settings (with privacy text). |
 
 ## Validation (VALIDATION.md)
 

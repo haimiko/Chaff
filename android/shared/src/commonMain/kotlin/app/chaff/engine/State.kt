@@ -33,12 +33,17 @@ data class Settings(
     /** Off by default: lets a persona add one new site per session found by a DuckDuckGo search. */
     val discoveryEnabled: Boolean = false,
     val startOnBoot: Boolean = false,
+    /** The user's per-persona choice. A persona with no entry is on only if the catalogue marks it defaultOn. */
     val personaWeights: Map<String, PersonaWeight> = emptyMap(),
     /** Validation level 3: seed and probe twice a day. Off by default. */
     val probeEnabled: Boolean = false,
 ) {
-    /** The user's choice, else the default: Normal, or Off for sensitive personas. */
-    fun weightOf(p: Persona): PersonaWeight = personaWeights[p.id] ?: if (p.sensitive) PersonaWeight.OFF else PersonaWeight.NORMAL
+    /** The user's choice, else the default: Normal for defaultOn personas, Off for the rest. Sensitive personas are never on by default. */
+    fun weightOf(p: Persona): PersonaWeight =
+        personaWeights[p.id] ?: if (p.defaultOn && !p.sensitive) PersonaWeight.NORMAL else PersonaWeight.OFF
+
+    /** On means any weight but Off. */
+    fun isOn(p: Persona): Boolean = weightOf(p) != PersonaWeight.OFF
 }
 
 @Serializable
@@ -117,7 +122,8 @@ data class LogEntry(val at: Long, val text: String)
 
 @Serializable
 data class ChaffState(
-    val version: Int = 1,
+    /** Saved-state format; older files are upgraded by [Migration] when loaded. */
+    val version: Int = Migration.CURRENT,
     val settings: Settings = Settings(),
     val personas: Map<String, PersonaData> = emptyMap(),
     val stats: Stats = Stats(),
@@ -145,9 +151,9 @@ data class ChaffState(
     companion object {
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = false }
 
-        /** Tolerates a missing or corrupt file by starting fresh. */
+        /** Tolerates a missing or corrupt file by starting fresh; upgrades older formats. */
         fun fromJson(text: String?): ChaffState =
             if (text.isNullOrBlank()) ChaffState()
-            else runCatching { json.decodeFromString(serializer(), text) }.getOrElse { ChaffState() }
+            else runCatching { Migration.upgrade(json.decodeFromString(serializer(), text)) }.getOrElse { ChaffState() }
     }
 }

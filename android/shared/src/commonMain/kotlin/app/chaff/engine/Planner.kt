@@ -34,20 +34,15 @@ object Planner {
     const val MIN_STEPS = 5
     const val MAX_STEPS = 8
 
-    /** Personas that may run: unlocked (when required) and not weighted Off. */
-    fun eligible(catalog: Catalog, s: ChaffState, requireUnlocked: Boolean = true): List<Persona> {
-        val pts = Progress.points(s)
-        return catalog.personas.filter {
-            s.settings.weightOf(it).value > 0 && (!requireUnlocked || Progress.isUnlocked(it, pts))
-        }
-    }
+    /** Personas the user has switched on (any weight but Off). */
+    fun eligible(catalog: Catalog, s: ChaffState): List<Persona> = catalog.personas.filter { s.settings.isOn(it) }
 
     /**
      * Weighted random persona: the user's per-persona weight, nudged towards personas that have
      * run less (so the profile stays mixed rather than dominated by one interest).
      */
-    fun pickPersona(catalog: Catalog, s: ChaffState, rng: Random, requireUnlocked: Boolean = true): Persona? {
-        val list = eligible(catalog, s, requireUnlocked)
+    fun pickPersona(catalog: Catalog, s: ChaffState, rng: Random): Persona? {
+        val list = eligible(catalog, s)
         if (list.isEmpty()) return null
         val maxRuns = list.maxOf { s.persona(it.id).runs }
         return Weighted.pick(list, { p ->
@@ -85,11 +80,12 @@ data class Conditions(
 )
 
 object Scheduler {
-    /** Why a background session may not start now, or null when it may. */
-    fun blockedReason(s: ChaffState, c: Conditions, today: String): String? {
+    /** Why a background session may not start now, or null when it may. With [catalog], also needs a persona switched on. */
+    fun blockedReason(s: ChaffState, c: Conditions, today: String, catalog: Catalog? = null): String? {
         val st = s.settings
         return when {
             !st.backgroundEnabled -> "Background mode is off"
+            catalog != null && Planner.eligible(catalog, s).isEmpty() -> NO_PERSONAS
             s.backgroundToday.on(today).count >= st.intensity.runsPerDay -> "Done for today (${st.intensity.runsPerDay} sessions)"
             !c.online -> "Waiting for a connection"
             st.wifiOnly && !c.onWifi -> "Waiting for Wi-Fi"
@@ -123,6 +119,8 @@ object Scheduler {
         val minutes = (gapMin * (0.5 + rng.nextDouble())).coerceAtLeast(5.0)
         return (minutes * 60_000).toLong()
     }
+
+    const val NO_PERSONAS = "No personas are switched on. Turn on at least one persona."
 
     /** How long to wait before re-checking when blocked (conditions such as Wi-Fi can change any time). */
     const val RECHECK_MS = 5 * 60_000L

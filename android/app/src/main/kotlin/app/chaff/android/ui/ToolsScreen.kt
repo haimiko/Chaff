@@ -44,7 +44,6 @@ import app.chaff.android.Profiles
 import app.chaff.android.WebViewBrowser
 import app.chaff.engine.LinkedRules
 import app.chaff.engine.PriceCheck
-import app.chaff.engine.Progress
 import app.chaff.engine.Provider
 import app.chaff.engine.Validation
 import java.time.Instant
@@ -102,8 +101,8 @@ private fun PriceCheckPage(onBack: () -> Unit) {
     val engine = ChaffApp.engine
     val s by engine.state.collectAsStateWithLifecycle()
     val live by engine.live.collectAsStateWithLifecycle()
-    val unlocked = engine.catalog.personas.filter { Progress.isUnlocked(it, Progress.points(s)) }
-    var personaId by remember { mutableStateOf(unlocked.firstOrNull()?.id ?: "") }
+    val choices = app.chaff.engine.Planner.eligible(engine.catalog, s).ifEmpty { engine.catalog.personas.filter { !it.sensitive } }
+    var personaId by remember { mutableStateOf(choices.firstOrNull()?.id ?: "") }
     var menu by remember { mutableStateOf(false) }
     var urls by remember { mutableStateOf("") }
     Header("Price check", onBack)
@@ -117,7 +116,7 @@ private fun PriceCheckPage(onBack: () -> Unit) {
             Text("Profile: ", fontSize = 14.sp)
             TextButton(onClick = { menu = true }) { Text(engine.catalog[personaId]?.let { "${it.emoji} ${it.name}" } ?: "choose") }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                unlocked.forEach { p -> DropdownMenuItem(text = { Text("${p.emoji} ${p.name}") }, onClick = { personaId = p.id; menu = false }) }
+                choices.forEach { p -> DropdownMenuItem(text = { Text("${p.emoji} ${p.name}") }, onClick = { personaId = p.id; menu = false }) }
             }
         }
         OutlinedTextField(urls, { urls = it }, Modifier.fillMaxWidth(), label = { Text("Product page URLs, one per line (up to ${PriceCheck.MAX_URLS})") }, minLines = 3)

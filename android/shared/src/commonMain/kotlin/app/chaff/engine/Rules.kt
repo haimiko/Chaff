@@ -45,7 +45,7 @@ object Challenge {
         "unusual traffic", "enable javascript and cookies", "robot check", "just a moment", "attention required",
         "client challenge", "press and hold", "press & hold", "captcha", "type the characters you see",
         "not a robot", "security check", "request blocked", "pardon our interruption", "checking your browser",
-        "one more step", "bot detection",
+        "one more step", "bot detection", "challenge validation",
     )
 
     /**

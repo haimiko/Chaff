@@ -86,7 +86,7 @@ class EngineTest {
            "domains":{"doubleclick.net":["Google","advertising"],"criteo.com":["Criteo","advertising"],"facebook.com/tr":["Meta","social"]}}""",
     )
     private val persona = testPersona.copy(sites = listOf("https://a.example/", "https://b.example/", "https://c.example/", "https://d.example/", "https://e.example/"))
-    private val catalog = Catalog(listOf(persona, persona.copy(id = "p2", name = "Second", sites = listOf("https://z.example/")), persona.copy(id = "locked", unlockPoints = 10_000)))
+    private val catalog = Catalog(listOf(persona, persona.copy(id = "p2", name = "Second", sites = listOf("https://z.example/")), persona.copy(id = "dormant", defaultOn = false)))
 
     private fun engine(platform: MemoryPlatform = MemoryPlatform(), seed: Int = 1) =
         ChaffEngine(catalog, trackers, platform, Random(seed), Pacing.INSTANT)
@@ -163,7 +163,7 @@ class EngineTest {
 
     @Test fun manualRunsAreLimitedAndLocked() = runTest {
         val e = engine()
-        assertNotNull(e.manualBlocker("locked"))
+        assertNotNull(e.manualBlocker("dormant")) // switched off
         assertNotNull(e.manualBlocker("nope"))
         e.update { it.copy(manualToday = DayCount("2026-12-04", Ledger.MANUAL_SESSIONS_PER_DAY)) }
         val r = e.runManual("p1") { error("must not open a browser") }
@@ -201,20 +201,29 @@ class EngineTest {
         assertTrue(r.personaIds.single() in setOf("p1", "p2"))
     }
 
-    @Test fun scrambleNeedsPointsAndCostsOneSessionPerPersona() = runTest {
+    @Test fun scrambleUsesPersonasThatAreOnAndCostsOneSessionPerPersona() = runTest {
         val e = engine()
-        assertNotNull(e.scrambleBlocker())
-        e.update { it.copy(stats = it.stats.copy(pages = Progress.SCRAMBLE_UNLOCK / Progress.POINTS_PER_PAGE)) }
-        assertNull(e.scrambleBlocker())
+        assertNull(e.scrambleBlocker()) // available from the start
         val pagesBefore = e.state.value.stats.pages
         val opened = ArrayList<String>()
         val r = e.runScramble { p -> opened.add(p.id); FakeBrowser(emptyMap()) }
         assertNull(r.error)
-        assertEquals(setOf("p1", "p2"), r.personaIds.toSet()) // the locked persona is not used
+        assertEquals(setOf("p1", "p2"), r.personaIds.toSet()) // the switched-off persona is not used
         assertEquals(2, e.state.value.manualToday.count)
         assertEquals(3, r.pages) // two p1 sites + p2's only site, no hops (no links)
         assertEquals(pagesBefore + 3, e.state.value.stats.pages)
         assertTrue(opened.size >= 2)
+    }
+
+    @Test fun nothingStartsWhenEveryPersonaIsOff() = runTest {
+        val e = engine()
+        e.update { it.copy(settings = it.settings.copy(personaWeights = mapOf("p1" to PersonaWeight.OFF, "p2" to PersonaWeight.OFF))) }
+        assertEquals(Scheduler.NO_PERSONAS, e.scrambleBlocker())
+        assertEquals(Scheduler.NO_PERSONAS, e.runBackground { error("must not open a browser") }.error)
+        assertEquals(Scheduler.NO_PERSONAS, e.runAnyNow { error("must not open a browser") }.error)
+        assertNotNull(e.runManual("p1") { error("must not open a browser") }.error)
+        assertEquals(0, e.state.value.backgroundToday.count)
+        assertEquals(0, e.state.value.manualToday.count)
     }
 
     @Test fun discoveryAddsANewSiteWhenEnabled() = runTest {

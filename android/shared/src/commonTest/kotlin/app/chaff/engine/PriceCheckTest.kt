@@ -58,13 +58,12 @@ class PriceCheckTest {
         assertNull(PriceCheck.mismatch(a.copy(rendered = listOf(100.004))))
     }
 
-    @Test fun recordFlagsDomainsOnceAndScoresPoints() {
+    @Test fun recordFlagsDomainsOnceAndCounts() {
         val rec = PriceCheckRecord(1, "https://www.shop.example/p/1", "birder", PriceSide(), PriceSide(), listOf(PriceCheck.SIGNAL_PRICE_GAP))
         var s = PriceCheck.record(ChaffState(), rec)
         s = PriceCheck.record(s, rec.copy(signals = listOf(PriceCheck.SIGNAL_MISMATCH)))
         assertEquals(mapOf("shop.example" to PriceCheck.SIGNAL_PRICE_GAP), s.flaggedDomains)
         assertEquals(2, s.stats.priceChecks)
-        assertEquals(2 * PriceCheck.POINTS_PER_CHECK + PriceCheck.POINTS_PER_FLAGGED_DOMAIN, Progress.points(s))
         repeat(120) { s = PriceCheck.record(s, rec.copy(signals = emptyList())) }
         assertEquals(100, s.priceChecks.size)
     }

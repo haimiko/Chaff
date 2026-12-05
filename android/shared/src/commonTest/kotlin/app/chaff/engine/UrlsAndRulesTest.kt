@@ -87,6 +87,8 @@ class LinkRulesTest {
         assertTrue(Challenge.isChallenge("Just a moment...", ""))
         assertTrue(Challenge.isChallenge("", "Please verify you are human by completing the action below."))
         assertTrue(Challenge.isChallenge("Access Denied", null))
+        assertTrue(Challenge.isChallenge("Challenge Validation", null)) // seen on a pharmacy search page
+        assertFalse(Challenge.isChallenge("Best Bread Pan for Any Bread Baking | Challenger Breadware", ""))
         assertFalse(Challenge.isChallenge("Warbler guide", "All about warblers."))
         // A long article that merely mentions captchas is not a challenge page.
         assertFalse(Challenge.isChallenge("Spam bots", "captcha ".repeat(400)))

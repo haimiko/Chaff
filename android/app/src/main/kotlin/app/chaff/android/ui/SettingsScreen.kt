@@ -69,7 +69,7 @@ fun SettingsScreen(modifier: Modifier) {
         Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
         Section("Background mode") {
-            Toggle("Run sessions automatically", "A random unlocked persona at random times. Shows a notification while on.", st.backgroundEnabled) {
+            Toggle("Run sessions automatically", "A random persona from the ones you switched on, at random times. Shows a notification while on.", st.backgroundEnabled) {
                 NoiseService.send(ctx, NoiseService.ACTION_TOGGLE_BACKGROUND)
             }
             Text("Intensity", fontWeight = FontWeight.SemiBold)
@@ -180,7 +180,7 @@ fun SettingsScreen(modifier: Modifier) {
             text = {
                 Text(
                     if (what == "profiles") "Deletes every persona's cookies, storage and cache. Trackers will meet them as strangers again."
-                    else "Sets sessions, pages, tracker counts, points and the log back to zero. Personas you unlocked will lock again.",
+                    else "Sets sessions, pages, tracker counts and the log back to zero. Your persona choices stay as they are.",
                 )
             },
             confirmButton = {

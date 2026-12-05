@@ -162,7 +162,7 @@ class NoiseService : Service() {
             engine.update { it.copy(nextSessionAt = next) }
         }
         if (now >= next) {
-            val blocked = Scheduler.blockedReason(engine.state.value, Device.conditions(this), engine.today())
+            val blocked = Scheduler.blockedReason(engine.state.value, Device.conditions(this), engine.today(), engine.catalog)
             if (blocked == null) {
                 engine.update { it.copy(nextSessionAt = 0) }
                 app.schedulerStatus.value = "Starting a session"

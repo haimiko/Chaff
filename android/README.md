@@ -33,12 +33,14 @@ compileSdk/targetSdk 35, minSdk 26.
 
 ```
 shared/                 Kotlin Multiplatform engine (no Android APIs in commonMain)
-  assets/personas.json  16 personas: sites + search queries       } bundled as-is by Android,
-  assets/trackers.json  tracker domains by category (from desktop) } and later by iOS
+  assets/personas.json  30 personas: sites + search queries   } copies of the repository's
+  assets/trackers.json  tracker domains by category           } shared/ folder; a test fails
+  assets/validation/counter.js  in-page request counter       } if a copy drifts
   assets/page.js        read-only page helper: info, links, scroll, search results, prices
-  assets/validation/    counter.js (shared with desktop), adscan.js, probes.json
+  assets/validation/    adscan.js, probes.json (Android's own)
   src/commonMain        Urls, LinkRules, Challenge, Planner, Scheduler, Ledger (health, stats,
-                        points, streaks), SearchResults, ChaffEngine (session runner + state),
+                        streaks), Migration (older saved state), SearchResults, ChaffEngine
+                        (session runner + state),
                         PriceCheck, Validation (L1-L3 maths), Linked (linked-account rules), Runs
   src/commonTest        engine tests against a scripted fake browser
 app/                    Android app
@@ -53,7 +55,7 @@ validation/             LEVEL2-ANDROID.md (mitmproxy procedure), mitm_hosts.py, 
 
 **Why this shape.** Playwright does not exist on Android, so a session drives an app-owned
 `WebView` instead. Everything that is not "drive a browser" lives in `shared` as common Kotlin:
-what to visit, which links are safe, how to recognise a bot check, URL health, stats, points,
+what to visit, which links are safe, how to recognise a bot check, URL health, stats,
 scheduling and the session loop itself. The platform only implements the four-method
 `NoiseBrowser` interface (load, call page.js, take captured requests, close) plus clock/storage.
 iOS can then compile `shared` as a framework (targets are already declared, enabled on macOS) and
@@ -61,7 +63,20 @@ implement `NoiseBrowser` with `WKWebView` + `WKWebsiteDataStore(forIdentifier:)`
 same JSON and `page.js` files. Native Compose was chosen over Capacitor because the engine,
 not the UI, is the part worth sharing, and KMP shares it without a JS bridge.
 
-**A session.** A weighted-random unlocked persona; 5–8 steps mixing direct visits to its sites
+**Personas.** The 30 personas come from the shared catalogue that every Chaff app ships. All of
+them are available from the start; there are no points, ranks or unlocks. Each persona has its
+own on/off switch (Personas screen) and a weight, Off/Low/Normal/High; "on" means any weight but
+Off. A fresh install turns on only the six the catalogue marks `defaultOn` (Sourdough Baker,
+Suburban Homeowner, Plant Parent, Fly Fisher, Amateur Astronomer, Chess Regular). Sensitive
+personas are never on by default, and turning one on shows a short note first. If every persona
+is off, no session starts and Home says to turn one on. Installs from 0.1.0 keep their choices:
+saved settings and stats move to the shared catalogue's ids (`home-baker` → `sourdough-baker`,
+`homeowner` → `suburban-homeowner`, `chess-climber` → `chess-regular`, `expecting` →
+`parent-to-be`, `crypto` → `day-trader`, `plant-collector` → `plant-parent`, `synth-tinkerer`
+→ `synth-collector`); personas that were running stay on, and personas new to the install start
+off unless they are `defaultOn`.
+
+**A session.** A weighted-random persona from the ones that are on; 5–8 steps mixing direct visits to its sites
 with one or two searches (DuckDuckGo HTML or Bing) whose organic results are opened. Each page:
 load (30 s limit), check for a bot challenge, dwell 4–12 s while scrolling, then follow up to two
 safe same-site links. Breaks of 10–30 s between steps. Every request the WebView makes is seen in
@@ -108,8 +123,9 @@ State is one JSON file in the app's private storage (`files/chaff-state.json`).
   site out of rotation, and after two removals the persona asks you to add a site.
 - Never logs in, fills or submits forms, clicks ads, adds to cart, downloads, opens pop-ups or
   non-web links, answers JS dialogs, or grants location/camera/mic. Cookie banners are left alone.
-- Sensitive personas (Gut Health, Expecting Parent, Crypto Watcher) ship labelled "Sensitive" and
-  switched off. They never run in linked-account sessions. No persona is based on a real town.
+- Sensitive personas (Gut Health, Parent-to-Be, Day Trader) ship labelled "Sensitive" and
+  switched off, and are never on by default. They never run in linked-account sessions. No
+  persona is based on a real town.
 - Linked accounts: every request in the linked profile is checked. Only GETs are allowed, the
   provider's own sites are never loaded by sessions, account, payment and ad-click paths are
   blocked, and nothing is typed, clicked or submitted. Sessions pause on a challenge, an HTTP 429
@@ -117,16 +133,17 @@ State is one JSON file in the app's private storage (`files/chaff-state.json`).
 
 ## Verified on an emulator (Pixel 9 Pro AVD, Android 17 / API 37, WebView 150)
 
-- 86 engine unit tests pass. 20 instrumented tests: the 13 offline ones pass (WebView browser,
+- 92 engine unit tests pass (after the switch to the shared persona catalogue; the instrumented
+  and live results below are from 0.1.0 and its 16 personas). 20 instrumented tests: the 13 offline ones pass (WebView browser,
   foreground service, validation level 1, ad reader, linked-account guard, unreachable trackers).
   The 7 live-web ones (`SiteHealthTest`, `LiveRunsTest`, `CookieProbeTest`) were run separately;
   results below.
 - Validation level 1 passes: both counters match the fixture manifest exactly (9 tracker
   requests, same keys and categories), 1 sync call, 3 pages, only safe links, no POST, and the
   500 and challenge pages took strikes and were removed after three.
-- Site health: all 160 persona sites were loaded in the real WebView. Sites that failed or turned
-  out to be bot-walled, squatted or redirected were replaced, and the current lists load 100%.
-  Sites change, so rerun `SiteHealthTest` before a release.
+- Site health (0.1.0): all 160 sites of the earlier 16 personas were loaded in the real WebView,
+  and failing ones were replaced. The shared 30-persona catalogue has not yet been checked in the
+  Android WebView; run `SiteHealthTest` before the next release.
 - Validation level 2 (live, 3 personas), three runs. Counter agreement: 100/86/82%, then
   100/100/100%, then 100/83/100%. Cookie persistence and ID syncs could not be shown, because the
   test network blocks most trackers (see Known limits); the third run's report marks them

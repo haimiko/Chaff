@@ -87,7 +87,6 @@ class ChaffEngine(
 
     fun log(text: String) = update { Ledger.log(it, platform.now(), text) }
 
-    fun points(): Int = Progress.points(_state.value)
     fun today(): String = platform.today()
     fun liveSites(personaId: String): List<String> =
         catalog[personaId]?.let { Ledger.liveSites(it, _state.value.persona(personaId)) } ?: emptyList()
@@ -107,7 +106,7 @@ class ChaffEngine(
         val s = _state.value
         return when {
             isRunning -> "A session is already running"
-            !Progress.isUnlocked(p, Progress.points(s)) -> "Locked: ${p.unlockPoints} points needed"
+            !s.settings.isOn(p) -> "${p.name} is switched off"
             Ledger.manualRemaining(s, today()) <= 0 ->
                 "Daily limit (${Ledger.MANUAL_SESSIONS_PER_DAY} manual sessions) reached; try again tomorrow"
             else -> null
@@ -118,9 +117,8 @@ class ChaffEngine(
         val s = _state.value
         return when {
             isRunning -> "A session is already running"
-            Progress.points(s) < Progress.SCRAMBLE_UNLOCK -> "Locked: ${Progress.SCRAMBLE_UNLOCK} points needed"
             Ledger.manualRemaining(s, today()) <= 0 -> "No manual sessions left today"
-            Planner.eligible(catalog, s).isEmpty() -> "No personas are switched on"
+            Planner.eligible(catalog, s).isEmpty() -> Scheduler.NO_PERSONAS
             else -> null
         }
     }
@@ -147,11 +145,11 @@ class ChaffEngine(
         return runSolo(p, RunKind.MANUAL, factory)
     }
 
-    /** A scheduled session: a weighted-random unlocked persona. Counts against the daily background budget. */
+    /** A scheduled session: a weighted-random persona that is switched on. Counts against the daily background budget. */
     suspend fun runBackground(factory: BrowserFactory): SessionSummary {
         if (isRunning) return SessionSummary(RunKind.BACKGROUND, emptyList(), 0, 0, false, error = "A session is already running")
         val p = Planner.pickPersona(catalog, _state.value, rng)
-            ?: return SessionSummary(RunKind.BACKGROUND, emptyList(), 0, 0, false, error = "No personas are switched on")
+            ?: return SessionSummary(RunKind.BACKGROUND, emptyList(), 0, 0, false, error = Scheduler.NO_PERSONAS)
         update { Ledger.chargeBackground(it, today()) }
         return runSolo(p, RunKind.BACKGROUND, factory)
     }
@@ -159,7 +157,7 @@ class ChaffEngine(
     /** "Run now" from the notification: a background-style pick, charged as a manual session. */
     suspend fun runAnyNow(factory: BrowserFactory): SessionSummary {
         val p = Planner.pickPersona(catalog, _state.value, rng)
-            ?: return SessionSummary(RunKind.MANUAL, emptyList(), 0, 0, false, error = "No personas are switched on")
+            ?: return SessionSummary(RunKind.MANUAL, emptyList(), 0, 0, false, error = Scheduler.NO_PERSONAS)
         return runManual(p.id, factory)
     }
 
@@ -205,7 +203,7 @@ class ChaffEngine(
     }
 
     /**
-     * Scramble: two sites from every unlocked persona, shuffled into one run, each page in its
+     * Scramble: two sites from every persona that is switched on, shuffled into one run, each page in its
      * persona's own browser profile. Each persona touched costs one of the daily manual sessions.
      */
     suspend fun runScramble(factory: BrowserFactory): SessionSummary {
