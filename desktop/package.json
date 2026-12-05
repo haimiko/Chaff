@@ -1,7 +1,7 @@
 {
   "name": "chaff",
   "productName": "Chaff",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Chaff: browsing-noise generator for Windows, macOS and Linux",
   "author": "Chaff contributors",
   "homepage": "https://github.com/haimiko/Chaff",
