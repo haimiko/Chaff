@@ -15,7 +15,7 @@ FrankOS and is not affiliated with it.
 | Windows  | `desktop/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/desktop-v0.1.0): x64 installer and portable .exe, unsigned |
 | macOS    | `desktop/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/desktop-v0.1.0): Apple silicon and Intel, .dmg and .zip, unsigned |
 | Linux    | `desktop/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/desktop-v0.1.0): x86_64 AppImage and .deb, unsigned |
-| Android  | `android/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/android-v0.1.0) |
+| Android  | `android/` | pre-release [0.1.1](https://github.com/haimiko/Chaff/releases/tag/android-v0.1.1): APK for Android 8.0 or later, debug-signed |
 | iOS      | `ios/`     | in progress (no download: iOS apps can only be installed through the App Store or TestFlight) |
 
 Windows, macOS and Linux are one Electron app. Downloads are on the
