@@ -8,7 +8,7 @@ const trackers = require('../src/engine/trackers');
 const session = require('../src/engine/session');
 const settings = require('../src/core/settings');
 const stats = require('../src/core/stats');
-const { createScheduler, inActiveHours, IDLE_SECONDS } = require('../src/engine/scheduler');
+const { createScheduler, inActiveHours, IDLE_SECONDS, GAP_MINUTES } = require('../src/engine/scheduler');
 
 test.beforeEach(() => wipe());
 
@@ -103,13 +103,13 @@ test('scheduler: active hours, including windows that wrap midnight', () => {
   assert.equal(IDLE_SECONDS, 120);
 });
 
-test('scheduler: idle schedules a session 5-40 min later; coming back cancels it; daily limit holds', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-  settings.set({ background: { enabled: true, runsPerDay: 2 } });
+test('scheduler: idle schedules a session 5-40 min later; coming back cancels it; no daily limit', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  settings.set({ background: { enabled: true } });
   let idle = 0;
-  let busy = false;
+  const busy = false;
   const started = [];
-  const sch = createScheduler({ getIdleSeconds: () => idle, isBusy: () => busy, startSession: async () => { started.push(Date.now()); stats.chargeBackground(); } });
+  const sch = createScheduler({ getIdleSeconds: () => idle, isBusy: () => busy, startSession: async () => { started.push(Date.now()); } });
   sch.start();
   t.mock.timers.tick(60 * 60000);
   assert.equal(started.length, 0, 'never runs while the user is active');
@@ -121,8 +121,25 @@ test('scheduler: idle schedules a session 5-40 min later; coming back cancels it
   assert.equal(sch.status().nextAt, null, 'user came back: cancelled');
   idle = 200;
   for (let i = 0; i < 12 * 60 * 3; i++) t.mock.timers.tick(5000); // 3 hours of 5 s ticks
-  assert.equal(started.length, 2, 'stops at runsPerDay');
+  assert.ok(started.length >= 4, `sessions keep coming while away (${started.length} in 3 hours)`);
+  for (let i = 1; i < started.length; i++) {
+    const gap = (started[i] - started[i - 1]) / 60000;
+    assert.ok(gap >= GAP_MINUTES[0] && gap <= GAP_MINUTES[1] + 0.1, `gap ${gap.toFixed(1)} min`);
+  }
   sch.stop();
+});
+
+test('scheduler: a whole day away at the shortest gap is never capped', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  t.mock.method(Math, 'random', () => 0);
+  settings.set({ background: { enabled: true } });
+  let n = 0;
+  const sch = createScheduler({ getIdleSeconds: () => 999, isBusy: () => false, startSession: async () => { n++; } });
+  sch.start();
+  for (let i = 0; i < 12 * 60 * 24; i++) t.mock.timers.tick(5000);
+  sch.stop();
+  assert.ok(n > 250, `${n} sessions in 24 hours, one every 5 minutes`);
+  assert.deepEqual(Object.keys(sch.status()).sort(), ['activeHours', 'enabled', 'idle', 'inActiveHours', 'nextAt']);
 });
 
 test('scheduler: background mode off or another activity running means no session', (t) => {
@@ -134,12 +151,12 @@ test('scheduler: background mode off or another activity running means no sessio
   sch.start();
   for (let i = 0; i < 1000; i++) t.mock.timers.tick(5000);
   assert.equal(started, 0);
-  settings.set({ background: { enabled: true, runsPerDay: 98 } });
+  settings.set({ background: { enabled: true } });
   busy.v = true;
   for (let i = 0; i < 1000; i++) t.mock.timers.tick(5000);
   assert.equal(started, 0, 'busy blocks it');
   busy.v = false;
-  for (let i = 0; i < 400; i++) t.mock.timers.tick(5000); // > 15 min, the 98/day maximum wait
+  for (let i = 0; i < 500; i++) t.mock.timers.tick(5000); // > 40 min, the longest gap
   assert.ok(started >= 1);
   sch.stop();
 });

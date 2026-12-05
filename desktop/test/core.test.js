@@ -77,18 +77,19 @@ test('settings: defaults are safe (everything that reaches out is off)', () => {
 });
 
 test('settings: set persists known keys only, with type checks and clamping', () => {
-  settings.set({ background: { enabled: true, runsPerDay: 7, activeHours: { start: 99, end: -3 } }, bogus: 1, browser: 'firefox', showBrowser: 'yes' });
+  settings.set({ background: { enabled: true, runsPerDay: 7, activeHours: { start: 99, end: -3 } }, bogus: 1, browser: 'opera', showBrowser: 'yes' });
   const s = settings.get();
   assert.equal(s.background.enabled, true);
-  assert.equal(s.background.runsPerDay, 2, 'invalid runs/day falls back to 2');
+  assert.ok(!('runsPerDay' in s.background), 'there is no daily session number');
   assert.equal(s.background.activeHours.start, 23);
   assert.equal(s.background.activeHours.end, 0);
-  assert.equal(s.browser, 'auto');
+  assert.equal(s.browser, 'auto', 'an unknown browser falls back to auto');
   assert.equal(s.showBrowser, true, 'wrong type ignored');
   assert.ok(!('bogus' in s));
   const onDisk = JSON.parse(fs.readFileSync(paths.dataPath('settings.json'), 'utf8'));
   assert.ok(!('bogus' in onDisk));
-  for (const n of settings.RUNS_PER_DAY) { settings.set({ background: { runsPerDay: n } }); assert.equal(settings.get().background.runsPerDay, n); }
+  for (const b of settings.BROWSERS) { settings.set({ browser: b }); assert.equal(settings.get().browser, b); }
+  assert.deepEqual(settings.BROWSERS, ['auto', 'msedge', 'chrome', 'firefox']);
 });
 
 test('settings: persona switches accept booleans for safe ids only', () => {
@@ -110,13 +111,15 @@ test('settings: files from older builds are migrated (removed features dropped)'
     background: { enabled: true, runsPerDay: 10 },
   }));
   const s = settings.get();
-  assert.equal(s.background.runsPerDay, 10);
+  assert.equal(s.background.enabled, true);
+  assert.ok(!('runsPerDay' in s.background), 'the old daily session number is dropped');
   assert.equal(s.updates.autoCheck, true, 'old "updates on" carries over as auto-check');
   assert.ok(!('feedUrl' in s.updates));
   assert.deepEqual(s.scan, { personaId: '' });
   settings.set({ showBrowser: false });
   const onDisk = JSON.parse(fs.readFileSync(paths.dataPath('settings.json'), 'utf8'));
   assert.ok(!('reporting' in onDisk) && !('syntheticReferrers' in onDisk), 'saving rewrites the file without removed keys');
+  assert.ok(!('runsPerDay' in onDisk.background));
 });
 
 test('settings: the file is data, never executed', () => {

@@ -9,6 +9,7 @@ const limiter = require('./limiter');
 const state = require('./state');
 const profile = require('./profile');
 const run = require('./run');
+const { browserSignedIn } = require('../engine/browser');
 
 const TICK_MS = 60000;
 const IDLE_SECONDS = 120;
@@ -37,6 +38,8 @@ function status() {
     sessionsToday: s.sessions.filter((t) => dayKey(new Date(t)) === dayKey(now)).length,
     searchesLeft: limiter.searchesLeft({ now, searches: s.searches }),
     next: pace.ok ? 'A linked session may run now.' : `Next linked session: ${pace.reason}.`,
+    // Edge signed the profile in to an account by itself (flagged only; the profile is never reset).
+    browserSignedIn: browserSignedIn(profile.profileDir()),
   };
 }
 

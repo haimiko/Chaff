@@ -72,15 +72,17 @@ test('linked profile: browserExe finds the installed browser in the setting\'s o
 test('sign-in window command: the exe on Windows, a new app instance through open on macOS', () => {
   const dir = '/data/linked/profile';
   const url = 'https://accounts.example.test/';
-  assert.deepEqual(platform.windowCommand({ exe: 'C:\\PF\\msedge.exe' }, dir, url, 'win32'), { cmd: 'C:\\PF\\msedge.exe', args: [`--user-data-dir=${dir}`, url] });
+  const noSignin = '--disable-features=msImplicitSignin';
+  assert.deepEqual(platform.windowCommand({ exe: 'C:\\PF\\msedge.exe' }, dir, url, 'win32'), { cmd: 'C:\\PF\\msedge.exe', args: [`--user-data-dir=${dir}`, noSignin, url] });
   assert.deepEqual(platform.windowCommand({ app: '/Applications/Google Chrome.app', exe: 'x' }, dir, url, 'darwin'),
-    { cmd: 'open', args: ['-n', '-W', '-a', '/Applications/Google Chrome.app', '--args', `--user-data-dir=${dir}`, url] });
-  // Only the profile folder and the page: no automation or debugging switches on either platform.
+    { cmd: 'open', args: ['-n', '-W', '-a', '/Applications/Google Chrome.app', '--args', `--user-data-dir=${dir}`, noSignin, url] });
+  // Only the profile folder, Edge's implicit sign-in turned off, and the page: no automation or
+  // debugging switches on either platform.
   for (const p of ['win32', 'darwin']) {
     const { args } = platform.windowCommand({ exe: 'e', app: 'a' }, dir, url, p);
     assert.ok(!args.some((a) => /remote-debugging|enable-automation|headless/.test(a)), p);
   }
-  assert.deepEqual(profile.windowArgs(dir, url), [`--user-data-dir=${dir}`, url]);
+  assert.deepEqual(profile.windowArgs(dir, url), [`--user-data-dir=${dir}`, noSignin, url]);
 });
 
 test('profile lock: lockfile on Windows, SingletonLock "<host>-<pid>" on macOS', () => {
@@ -112,11 +114,12 @@ test('macOS process lookup: ps output filtered by profile folder and browser nam
     '  103 /Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge --user-data-dir=' + dir + '-other',
     '  104 /usr/bin/grep ' + dir,
     '  105 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --user-data-dir=/elsewhere',
+    '  106 /Applications/Firefox.app/Contents/MacOS/firefox --remote-debugging-port=0 --headless --profile ' + dir + '/firefox',
     'garbage line',
     '',
   ].join('\n');
   // 103 has the folder as a prefix of another one: still listed (same as the Windows CIM query), harmless for kill-on-hang.
-  assert.deepEqual(platform.parsePs(out, dir), [101, 102, 103]);
+  assert.deepEqual(platform.parsePs(out, dir), [101, 102, 103, 106]);
   assert.deepEqual(platform.parsePs(out, ''), []);
   assert.deepEqual(platform.parsePs('', dir), []);
 });
@@ -151,10 +154,10 @@ test('tray images: coloured icons on Windows, black-and-alpha template images on
 
 test('UI wording follows the platform', () => {
   assert.match(platform.labels('win32').startAtLogin, /Windows/);
-  assert.match(platform.labels('win32').browserAuto, /^Microsoft Edge/);
+  assert.match(platform.labels('win32').browserAuto, /^Microsoft Edge.*Firefox/);
   assert.match(platform.labels('darwin').startAtLogin, /Mac/);
   assert.match(platform.labels('darwin').trayPlace, /menu bar/);
-  assert.match(platform.labels('darwin').browserAuto, /^Google Chrome/);
+  assert.match(platform.labels('darwin').browserAuto, /^Google Chrome.*Firefox/);
 });
 
 // Minimal PNG reader for the 8-bit RGBA, unfiltered-or-filtered images make-icons.js writes.

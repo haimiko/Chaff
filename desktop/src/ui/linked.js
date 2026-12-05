@@ -26,7 +26,16 @@ function introCard() {
       h('li', {}, 'You sign in yourself, in a normal browser window with nothing attached. Chaff never sees, types or stores a password or code.'),
       h('li', {}, 'Chaff never types, submits forms, clicks buttons or ads, or opens account, settings, payment, cart, messaging or posting pages on this profile. Those requests are blocked at the network level.'),
       h('li', {}, 'Sensitive personas never run on linked accounts. Linked sessions are never used for price scans, validation captures or reports.'),
-      h('li', {}, 'A challenge page, "too many requests" or a sign-out pauses that provider until you resume it.')));
+      h('li', {}, 'A challenge page, "too many requests" or a sign-out pauses that provider until you resume it.'),
+      h('li', {}, 'The linked profile always opens in Microsoft Edge or Google Chrome, even when Firefox is picked in Settings.')));
+}
+
+/** Edge signed the linked profile in to a Microsoft account by itself: shown, never changed by Chaff. */
+function browserSignInCard(st) {
+  if (!st.browserSignedIn) return null;
+  return h('section', { class: 'card' },
+    h('h2', {}, 'The linked profile is signed in to the browser itself'),
+    h('p', { class: 'warn' }, 'The browser in the linked profile is signed in to an account of its own (Edge can do this by itself with the account Windows uses). Chaff now starts Edge with that automatic sign-in turned off, but it does not undo a sign-in that already happened here. If that is not an account you meant to link, use "Wipe all linked accounts" below and sign in again.'));
 }
 
 async function scheduleCard(st) {
@@ -127,7 +136,7 @@ function providerCard(p, st) {
 
 async function refresh() {
   const st = await api.linked.status();
-  main.replaceChildren(backLink(), introCard(), await scheduleCard(st), ...st.providers.map((p) => providerCard(p, st)));
+  main.replaceChildren(...[backLink(), introCard(), browserSignInCard(st), await scheduleCard(st), ...st.providers.map((p) => providerCard(p, st))].filter(Boolean));
   if (st.linking && !polling) polling = setInterval(async () => { const x = await api.linked.status(); if (!x.linking) { clearInterval(polling); polling = null; refresh(); } }, 2000);
 }
 

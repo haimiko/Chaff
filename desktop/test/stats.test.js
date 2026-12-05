@@ -1,5 +1,5 @@
 'use strict';
-// plain counters, streaks, daily budgets, flagged sites, reset; no points, ranks or unlocks
+// plain all-time counters, streaks, flagged sites, reset; no points, ranks, unlocks, daily budgets or per-day counters
 const { wipe } = require('./setup');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -45,7 +45,7 @@ test('only pages actually visited are counted (0 pages counts nothing)', () => {
   assert.deepEqual(ps.activatedPersonas, []);
 });
 
-test('persona stats: per-persona pages, trackers, runs and today counters', () => {
+test('persona stats: per-persona pages, trackers and runs, all time', () => {
   stats.recordPersonaPages('Stargazer', 2);
   stats.recordPersonaTrackers('Stargazer', ['doubleclick.net', 'criteo.com', 'doubleclick.net']);
   stats.recordPersonaRun('Stargazer');
@@ -54,27 +54,36 @@ test('persona stats: per-persona pages, trackers, runs and today counters', () =
   assert.equal(ps.personaTrackers.Stargazer, 3);
   assert.equal(ps.trackerDomainsFed['doubleclick.net'], 2);
   assert.equal(ps.personaRunCounts.Stargazer, 1);
-  assert.deepEqual([ps.today.pages, ps.today.trackers, ps.today.sessions], [2, 3, 1]);
+  assert.deepEqual([ps.pagesVisitedAllTime, ps.trackersFedAllTime, ps.sessionsAllTime], [2, 3, 1]);
+  assert.ok(!('today' in ps), 'no per-day counters');
   const sum = stats.summary();
   assert.equal(sum.persona.streak, 1);
   assert.equal(sum.persona.topTrackers[0].domain, 'doubleclick.net');
 });
 
-test('today counters roll over on a new day', () => {
-  store.writeJson('engine/persona-stats.json', { ...stats.personaStats(), today: { day: '2000-01-01', pages: 50, sessions: 4, trackers: 9 } });
-  assert.equal(stats.personaStats().today.pages, 0);
+test('no daily budgets: the stats module has no session caps', () => {
+  for (const k of ['MANUAL_PER_DAY', 'chargeManual', 'manualStatus', 'chargeBackground', 'backgroundCountToday']) assert.equal(stats[k], undefined, k);
+  for (let i = 0; i < 25; i++) stats.recordPersonaRun('Stargazer');
+  assert.equal(stats.personaStats().sessionsAllTime, 25);
 });
 
-test('daily budgets: manual sessions capped at 10, background counted', () => {
-  for (let i = 0; i < 10; i++) assert.equal(stats.chargeManual(), true);
-  assert.equal(stats.chargeManual(), false);
-  assert.equal(stats.manualStatus().remaining, 0);
-  assert.equal(stats.backgroundCountToday(), 0);
-  stats.chargeBackground();
-  stats.chargeBackground();
-  assert.equal(stats.backgroundCountToday(), 2);
+test('files from older builds with daily caps and today counters load without errors', () => {
+  store.writeJson('engine/persona-stats.json', {
+    pagesVisitedAllTime: 40, sessionsAllTime: 6, trackersFedAllTime: 90, personaPages: { Stargazer: 40 },
+    today: { day: '2000-01-01', pages: 50, sessions: 4, trackers: 9, reach: { tried: 3 } }, points: 120, rank: 'x', unlocks: ['scatter'],
+  });
   store.writeJson('engine/session-count.json', { day: '2000-01-01', count: 10 });
-  assert.equal(stats.manualStatus().remaining, 10, 'yesterday\'s count does not carry over');
+  store.writeJson('engine/background-run-count.json', { day: '2000-01-01', count: 3 });
+  const ps = stats.personaStats();
+  assert.equal(ps.pagesVisitedAllTime, 40);
+  for (const k of ['today', 'points', 'rank', 'unlocks']) assert.ok(!(k in ps), k);
+  assert.doesNotThrow(() => stats.summary());
+  stats.recordPersonaPages('Stargazer', 2);
+  const onDisk = store.readJson('engine/persona-stats.json', {});
+  assert.equal(onDisk.pagesVisitedAllTime, 42);
+  assert.ok(!('today' in onDisk) && !('points' in onDisk), 'the next write drops old fields');
+  stats.resetAll();
+  assert.deepEqual(store.readJson('engine/session-count.json', {}), {}, 'old budget files are emptied by a reset');
 });
 
 test('flagged sites are counted once (first reason kept)', () => {

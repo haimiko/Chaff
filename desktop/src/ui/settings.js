@@ -33,7 +33,7 @@ async function render() {
   const welcome = new URLSearchParams(location.search).get('welcome');
   const bg = s.background;
   const isMac = s.platform === 'darwin';
-  const L = s.labels || { startAtLogin: 'Start Chaff when I sign in to Windows', startAtLoginNote: 'Starts quietly in the notification area.', trayPlace: 'the notification area', browserAuto: 'Microsoft Edge (Chrome if Edge is missing)' };
+  const L = s.labels || { startAtLogin: 'Start Chaff when I sign in to Windows', startAtLoginNote: 'Starts quietly in the notification area.', trayPlace: 'the notification area', browserAuto: 'Microsoft Edge (then Chrome, then Firefox)' };
   main.replaceChildren(backLink());
   if (welcome) {
     main.append(h('section', { class: 'card signal', style: 'margin-bottom:20px' },
@@ -45,10 +45,9 @@ async function render() {
   const bgStatus = h('div', { class: 'status' });
   main.append(h('section', { class: 'card' },
     h('h2', {}, 'Background mode'),
-    h('p', {}, 'When you have been away from the computer for 2 minutes, Chaff waits a random 5 to 40 minutes and runs one persona, picked from the ones you have switched on. Sessions keep coming while you are away, up to the daily number below. You can stop a running session from the home screen or the tray. Off by default.'),
+    h('p', {}, 'When you have been away from the computer for 2 minutes, Chaff waits a random 5 to 40 minutes and runs one persona, picked from the ones you have switched on. While you stay away the sessions keep coming, each one a random 5 to 40 minutes after the last, so sites are never hammered; there is no daily limit. You can stop a running session from the home screen or the tray. Off by default.'),
     s.idle && s.idle.wayland ? h('div', { class: 'tip' }, 'This is a Wayland session: Chaff may not be able to tell when you are away, so background sessions may never start. You will see a notice if that happens; an X11 session does not have this limit.') : null,
     check('Run personas automatically while I am away', null, bg.enabled, (v) => save({ background: { enabled: v } }, bgStatus)),
-    h('div', { class: 'field' }, h('span', {}, 'Sessions per day'), seg('rpd', [[2, '2×'], [5, '5×'], [10, '10×'], [98, '98×']], bg.runsPerDay, (v) => save({ background: { runsPerDay: v } }, bgStatus), !bg.enabled)),
     check('Only between certain hours', 'Background sessions start only inside this window.', bg.activeHours.enabled, (v) => save({ background: { activeHours: { enabled: v } } }, bgStatus), !bg.enabled),
     h('div', { class: 'row', style: `margin-left:26px;${bg.enabled && bg.activeHours.enabled ? '' : 'opacity:.4;pointer-events:none'}` },
       'From', hourSelect(bg.activeHours.start, (v) => save({ background: { activeHours: { start: v } } }, bgStatus)),
@@ -59,15 +58,16 @@ async function render() {
     } }, 'Run one session now'), bgStatus)));
 
   const brStatus = h('div', { class: 'status' });
-  const browserSel = h('select', {}, ...[['auto', L.browserAuto], ['msedge', 'Microsoft Edge'], ['chrome', 'Google Chrome']].map(([v, l]) => h('option', { value: v, selected: s.browser === v }, l)));
+  const browserSel = h('select', {}, ...[['auto', L.browserAuto], ['msedge', 'Microsoft Edge'], ['chrome', 'Google Chrome'], ['firefox', 'Firefox']].map(([v, l]) => h('option', { value: v, selected: s.browser === v }, l)));
   browserSel.addEventListener('change', () => save({ browser: browserSel.value }, brStatus));
   const engSel = h('select', {}, ...[['bing', 'Bing'], ['duckduckgo', 'DuckDuckGo']].map(([v, l]) => h('option', { value: v, selected: s.searchEngine === v }, l)));
   engSel.addEventListener('change', () => save({ searchEngine: engSel.value }, brStatus));
   main.append(h('section', { class: 'card', style: 'margin-top:20px' },
     h('h2', {}, 'Browsing'),
-    h('p', {}, 'Personas use your installed Edge or Chrome as it is, in a normal window, with their own profile folders. Nothing about the browser or the computer is disguised.'),
+    h('p', {}, 'Personas use your installed Edge, Chrome or Firefox as it is, in a normal window, with their own profile folders. Nothing about the browser or the computer is disguised. Chaff never downloads a browser.'),
     check('Show the browser while personas work', 'Off runs them invisibly (headless). Some sites refuse headless browsers more often.', s.showBrowser, (v) => save({ showBrowser: v }, brStatus)),
     h('div', { class: 'field' }, h('span', {}, 'Browser'), browserSel),
+    h('p', { class: 'muted' }, 'Firefox keeps its own profile for each persona, apart from the Edge or Chrome one, so a persona\'s history does not carry over when you switch browsers. Linked accounts and the Level 2 network-capture check always use Edge or Chrome: they need features only those browsers have.'),
     check('Sometimes arrive through a search', 'About a third of visits start with a real search for the site on the search engine below, then a click on the result, the way people often get there. Other visits type the address in. If the engine shows a bot check, Chaff skips it (it never solves one) and goes to the site directly.', s.arriveViaSearch, (v) => save({ arriveViaSearch: v }, brStatus)),
     check('Let personas find new sites', 'After a session, search one of the persona\'s topics and add one new site from the first page of results.', s.discovery, (v) => save({ discovery: v }, brStatus)),
     h('div', { class: 'field' }, h('span', {}, 'Search engine'), engSel),

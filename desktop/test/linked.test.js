@@ -221,7 +221,7 @@ test('the linked profile never goes to captures, and opens only through the guar
   await assert.rejects(launchPersistent(dir, { headless: true }), /only through the linked-session guard/);
   await assert.rejects(launchPersistent(path.join(dir, '..', '..', 'profiles', 'x'), { headless: true, linked: true }), /Not the linked-account profile/);
   // The sign-in window gets the profile and the page and nothing else (no automation switches).
-  assert.deepEqual(profile.windowArgs('C:/data/linked/profile', 'https://accounts.google.com/'), ['--user-data-dir=C:/data/linked/profile', 'https://accounts.google.com/']);
+  assert.deepEqual(profile.windowArgs('C:/data/linked/profile', 'https://accounts.google.com/'), ['--user-data-dir=C:/data/linked/profile', '--disable-features=msImplicitSignin', 'https://accounts.google.com/']);
 });
 
 test('policy: linked-account code never types, fills, or handles passwords', () => {

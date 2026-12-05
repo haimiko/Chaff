@@ -8,7 +8,9 @@ const path = require('path');
 
 /**
  * Browser channel order for the browser setting: Edge first on Windows, Chrome first on macOS and
- * Linux. On Linux Chromium from the PATH comes last (see launchTargets).
+ * Linux. On Linux Chromium from the PATH comes last (see launchTargets). Firefox is not a channel
+ * here: launchTargets adds it (after Edge and Chrome, or first when the setting asks for it); the
+ * linked profile, the network log and the sign-in window use Edge or Chrome only.
  */
 function channelOrder(pref, platform = process.platform) {
   if (pref === 'chrome') return ['chrome', 'msedge'];
@@ -33,25 +35,49 @@ function findOnPath(names, env = process.env, exists = isExecutable) {
 }
 
 const CHROMIUM_NAMES = ['chromium', 'chromium-browser'];
+const FIREFOX_NAMES = ['firefox', 'firefox-esr'];
 
 /**
- * What to hand Playwright, in order: installed channels, then (Linux only) Chromium from the PATH
- * by its path. `pref` 'chromium' (a scan's fresh profile following an aged one) puts it first.
- * @returns {({channel:string}|{channel:'chromium', executablePath:string})[]}
+ * The installed Firefox, driven over WebDriver BiDi (Playwright's 'moz-firefox' channel; Chaff
+ * never downloads a browser). Windows and macOS: Playwright finds it in the usual install folders.
+ * Linux: Playwright only looks in /snap/bin, so the one on the PATH is handed over by its path.
  */
-function launchTargets(pref, { platform = process.platform, env = process.env, exists = isExecutable } = {}) {
-  const targets = channelOrder(pref, platform).map((channel) => ({ channel }));
-  if (platform !== 'linux') return targets;
-  const chromium = findOnPath(CHROMIUM_NAMES, env, exists);
-  if (!chromium) return targets;
-  const c = { channel: 'chromium', executablePath: chromium };
-  return pref === 'chromium' ? [c, ...targets] : [...targets, c];
+function firefoxTarget({ platform = process.platform, env = process.env, exists = isExecutable } = {}) {
+  const t = { channel: 'moz-firefox', engine: 'firefox' };
+  if (platform !== 'linux') return t;
+  const exe = findOnPath(FIREFOX_NAMES, env, exists);
+  return exe ? { ...t, executablePath: exe } : t;
+}
+
+/**
+ * What to hand Playwright, in order: installed Chromium channels, then (Linux only) Chromium from
+ * the PATH by its path, then Firefox. `pref` 'chromium' (a scan's fresh profile following an aged
+ * one) puts Chromium first; 'firefox' puts Firefox first. `chromiumOnly` (the linked profile, the
+ * network-log capture) leaves Firefox out.
+ * @returns {{channel:string, engine:'chromium'|'firefox', executablePath?:string}[]}
+ */
+function launchTargets(pref, { platform = process.platform, env = process.env, exists = isExecutable, chromiumOnly = false } = {}) {
+  let targets = channelOrder(pref, platform).map((channel) => ({ channel, engine: 'chromium' }));
+  if (platform === 'linux') {
+    const chromium = findOnPath(CHROMIUM_NAMES, env, exists);
+    if (chromium) {
+      const c = { channel: 'chromium', engine: 'chromium', executablePath: chromium };
+      targets = pref === 'chromium' ? [c, ...targets] : [...targets, c];
+    }
+  }
+  if (chromiumOnly) return targets;
+  const fx = firefoxTarget({ platform, env, exists });
+  return pref === 'firefox' ? [fx, ...targets] : [...targets, fx];
 }
 
 /** The error when no browser could be started. */
-function noBrowserMessage(platform = process.platform) {
-  if (platform === 'linux') return 'Could not start a browser: install Google Chrome or Chromium (Microsoft Edge works too).';
-  return 'Could not start Microsoft Edge or Google Chrome: install one of them.';
+function noBrowserMessage(platform = process.platform, { chromiumOnly = false } = {}) {
+  if (chromiumOnly) {
+    if (platform === 'linux') return 'Could not start Google Chrome, Chromium or Microsoft Edge (Firefox cannot be used for this): install one of them.';
+    return 'Could not start Microsoft Edge or Google Chrome (Firefox cannot be used for this): install one of them.';
+  }
+  if (platform === 'linux') return 'Could not start a browser: install Google Chrome, Chromium or Firefox (Microsoft Edge works too).';
+  return 'Could not start Microsoft Edge, Google Chrome or Firefox: install one of them.';
 }
 
 const MAC_APPS = { chrome: 'Google Chrome.app', msedge: 'Microsoft Edge.app' };
@@ -95,10 +121,16 @@ function browserCandidates(choice = 'auto', { platform = process.platform, env =
  * @returns {{cmd:string, args:string[]}}
  */
 function windowCommand(candidate, dir, url, platform = process.platform) {
-  const args = [`--user-data-dir=${dir}`, url];
+  const args = [`--user-data-dir=${dir}`, EDGE_NO_IMPLICIT_SIGNIN, url];
   if (platform === 'darwin') return { cmd: 'open', args: ['-n', '-W', '-a', candidate.app, '--args', ...args] };
   return { cmd: candidate.exe, args };
 }
+
+/**
+ * Edge signs a new profile in to the Microsoft account Windows is signed in with ("implicit
+ * sign-in"). Every Edge launch turns that off; Chrome ignores the unknown feature name.
+ */
+const EDGE_NO_IMPLICIT_SIGNIN = '--disable-features=msImplicitSignin';
 
 /** Chromium's profile lock: a file held open on Windows, a symlink to "<host>-<pid>" elsewhere. */
 function lockName(platform = process.platform) { return platform === 'win32' ? 'lockfile' : 'SingletonLock'; }
@@ -114,9 +146,9 @@ function psArgs(platform = process.platform) {
   return platform === 'darwin' ? ['-axww', '-o', 'pid=,command='] : ['-eww', '-o', 'pid=,args='];
 }
 
-const BROWSER_PROCESS = /(Google Chrome|Microsoft Edge|chromium|chrome-headless-shell|chrome|msedge)/i;
+const BROWSER_PROCESS = /(Google Chrome|Microsoft Edge|chromium|chrome-headless-shell|chrome|msedge|firefox)/i;
 /**
- * Process ids from `ps` output (psArgs) whose command is a Chrome, Edge or Chromium process with
+ * Process ids from `ps` output (psArgs) whose command is a Chrome, Edge, Chromium or Firefox process with
  * `fragment` (a profile folder) on its command line.
  */
 function parsePs(output, fragment) {
@@ -239,7 +271,7 @@ function labels(platform = process.platform) {
       startAtLogin: 'Open Chaff when I log in to this Mac',
       startAtLoginNote: 'Starts quietly in the menu bar.',
       trayPlace: 'the menu bar',
-      browserAuto: 'Google Chrome (Edge if Chrome is missing)',
+      browserAuto: 'Google Chrome (then Edge, then Firefox)',
     };
   }
   if (platform === 'linux') {
@@ -248,7 +280,7 @@ function labels(platform = process.platform) {
       startAtLogin: 'Start Chaff when I log in',
       startAtLoginNote: 'Adds an entry to ~/.config/autostart; Chaff starts quietly in the system tray.',
       trayPlace: 'the system tray',
-      browserAuto: 'Google Chrome (then Edge, then Chromium)',
+      browserAuto: 'Google Chrome (then Edge, Chromium, Firefox)',
     };
   }
   return {
@@ -256,11 +288,11 @@ function labels(platform = process.platform) {
     startAtLogin: 'Start Chaff when I sign in to Windows',
     startAtLoginNote: 'Starts quietly in the notification area.',
     trayPlace: 'the notification area',
-    browserAuto: 'Microsoft Edge (Chrome if Edge is missing)',
+    browserAuto: 'Microsoft Edge (then Chrome, then Firefox)',
   };
 }
 
 module.exports = {
-  channelOrder, findOnPath, launchTargets, noBrowserMessage, browserCandidates, windowCommand, lockName, lockPid, psArgs, parsePs,
+  channelOrder, findOnPath, firefoxTarget, launchTargets, noBrowserMessage, EDGE_NO_IMPLICIT_SIGNIN, browserCandidates, windowCommand, lockName, lockPid, psArgs, parsePs,
   loginItem, autostartEntry, autostartPath, autostart, startHidden, trayImage, parseNameHasOwner, trayMissing, isWayland, idleBlind, IDLE_SAMPLES, labels,
 };

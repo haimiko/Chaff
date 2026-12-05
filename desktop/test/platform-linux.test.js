@@ -27,22 +27,32 @@ test('linux channel order: Chrome, then Edge; the setting wins', () => {
   assert.deepEqual(platform.channelOrder('auto', 'win32'), ['msedge', 'chrome'], 'Windows unchanged');
 });
 
-test('linux launch targets: Chromium from the PATH comes last, by its path; never on Windows or macOS', () => {
+test('linux launch targets: Chromium from the PATH after Edge and Chrome, by its path, then Firefox; never by path on Windows or macOS', () => {
   const env = { PATH: '/usr/local/bin:/usr/bin:/snap/bin' };
   assert.equal(platform.findOnPath(['chromium', 'chromium-browser'], env, only(new Set(['/snap/bin/chromium', '/usr/bin/chromium-browser']))), '/snap/bin/chromium', 'names in order, then PATH order');
   assert.equal(platform.findOnPath(['chromium'], env, only(new Set())), null);
   assert.equal(platform.findOnPath(['chromium'], {}, () => true), null, 'no PATH');
 
-  const exists = only(new Set(['/usr/bin/chromium-browser']));
+  const exists = only(new Set(['/usr/bin/chromium-browser', '/usr/bin/firefox']));
+  const chromium = { channel: 'chromium', engine: 'chromium', executablePath: '/usr/bin/chromium-browser' };
+  const fx = { channel: 'moz-firefox', engine: 'firefox', executablePath: '/usr/bin/firefox' };
   assert.deepEqual(platform.launchTargets('auto', { platform: 'linux', env, exists }),
-    [{ channel: 'chrome' }, { channel: 'msedge' }, { channel: 'chromium', executablePath: '/usr/bin/chromium-browser' }]);
-  assert.deepEqual(platform.launchTargets('chromium', { platform: 'linux', env, exists })[0], { channel: 'chromium', executablePath: '/usr/bin/chromium-browser' }, 'a scan follows the aged profile\'s browser');
-  assert.deepEqual(platform.launchTargets('auto', { platform: 'linux', env, exists: () => false }), [{ channel: 'chrome' }, { channel: 'msedge' }]);
+    [{ channel: 'chrome', engine: 'chromium' }, { channel: 'msedge', engine: 'chromium' }, chromium, fx]);
+  assert.deepEqual(platform.launchTargets('chromium', { platform: 'linux', env, exists })[0], chromium, 'a scan follows the aged profile\'s browser');
+  assert.deepEqual(platform.launchTargets('firefox', { platform: 'linux', env, exists })[0], fx, 'Firefox first when picked');
+  assert.deepEqual(platform.launchTargets('auto', { platform: 'linux', env, exists, chromiumOnly: true }).map((t) => t.engine), ['chromium', 'chromium', 'chromium']);
+  assert.deepEqual(platform.launchTargets('firefox', { platform: 'linux', env, exists, chromiumOnly: true })[0].channel, 'chrome', 'linked profile and network log never use Firefox');
+  assert.deepEqual(platform.launchTargets('auto', { platform: 'linux', env, exists: () => false }),
+    [{ channel: 'chrome', engine: 'chromium' }, { channel: 'msedge', engine: 'chromium' }, { channel: 'moz-firefox', engine: 'firefox' }], 'no Firefox on the PATH: Playwright still looks in /snap/bin');
+  assert.equal(platform.firefoxTarget({ platform: 'linux', env, exists: only(new Set(['/snap/bin/firefox-esr'])) }).executablePath, '/snap/bin/firefox-esr');
   for (const p of ['win32', 'darwin']) {
-    assert.ok(platform.launchTargets('auto', { platform: p, env, exists: () => true }).every((t) => !t.executablePath), p);
+    const t = platform.launchTargets('auto', { platform: p, env, exists: () => true });
+    assert.ok(t.every((x) => !x.executablePath), p);
+    assert.deepEqual(t[t.length - 1], { channel: 'moz-firefox', engine: 'firefox' }, `${p}: Firefox last, found by Playwright`);
   }
-  assert.match(platform.noBrowserMessage('linux'), /install Google Chrome or Chromium/);
-  assert.equal(platform.noBrowserMessage('win32'), 'Could not start Microsoft Edge or Google Chrome: install one of them.');
+  assert.match(platform.noBrowserMessage('linux'), /install Google Chrome, Chromium or Firefox/);
+  assert.equal(platform.noBrowserMessage('win32'), 'Could not start Microsoft Edge, Google Chrome or Firefox: install one of them.');
+  assert.match(platform.noBrowserMessage('win32', { chromiumOnly: true }), /Firefox cannot be used for this/);
 });
 
 test('linux browser candidates and the sign-in window: the binary with only the profile folder', () => {
@@ -58,7 +68,7 @@ test('linux browser candidates and the sign-in window: the binary with only the 
 
   const dir = '/data/linked/profile';
   assert.deepEqual(platform.windowCommand({ exe: '/usr/bin/chromium' }, dir, 'https://accounts.example.test/', 'linux'),
-    { cmd: '/usr/bin/chromium', args: [`--user-data-dir=${dir}`, 'https://accounts.example.test/'] });
+    { cmd: '/usr/bin/chromium', args: [`--user-data-dir=${dir}`, '--disable-features=msImplicitSignin', 'https://accounts.example.test/'] });
   assert.equal(platform.lockName('linux'), 'SingletonLock');
 });
 
@@ -151,7 +161,7 @@ test('linux UI wording', () => {
   assert.match(l.startAtLogin, /log in/);
   assert.match(l.startAtLoginNote, /autostart/);
   assert.match(l.trayPlace, /system tray/);
-  assert.match(l.browserAuto, /Chromium/);
+  assert.match(l.browserAuto, /Chromium.*Firefox/);
   assert.equal(platform.labels('win32').section, 'Windows');
   assert.equal(platform.labels('darwin').section, 'Mac');
 });

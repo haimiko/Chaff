@@ -225,7 +225,7 @@ async function runScan(o) {
     log(`Comparing ${persona.name}'s aged profile with a fresh, empty one.`);
     aged = await launchPersistent(profileDirOf(persona.id), { headless: !settings.showBrowser, browser: settings.browser });
     fresh = await launchPersistent(tmpFresh, { headless: !settings.showBrowser, browser: aged.chaffChannel });
-    report.browser = { chrome: 'Google Chrome', chromium: 'Chromium' }[aged.chaffChannel] || 'Microsoft Edge';
+    report.browser = { chrome: 'Google Chrome', chromium: 'Chromium', firefox: 'Firefox' }[aged.chaffChannel] || 'Microsoft Edge';
     let list = [];
     if (mode === 'baseline') list = [...targets.travelTargets(), ...targets.PRODUCTS.map(targets.productTarget)];
     else list = (o.customUrls || []).map((u) => String(u).trim()).filter(Boolean).map(targets.productTarget);

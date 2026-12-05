@@ -94,7 +94,6 @@ if (!app.requestSingleInstanceLock()) {
       activity: publicActivity(),
       lastResult,
       personasOn: eligibleNow().length,
-      manual: stats.manualStatus(),
       background: scheduler.status(),
       updates: updates.status(),
       scanPersona: capture.scanPersona(),
@@ -186,7 +185,6 @@ if (!app.requestSingleInstanceLock()) {
     if (!p) return { ok: false, error: 'Unknown persona.' };
     if (!settingsStore.personaOn(p)) return { ok: false, error: `${p.name} is switched off. Switch it on in its card first.` };
     if (activity) return { ok: false, error: `Busy: ${activity.label} is running.` };
-    if (!stats.chargeManual()) return { ok: false, error: `Daily session cap (${stats.MANUAL_PER_DAY}) reached: try again tomorrow.` };
     return personaSessionActivity(p, 'persona');
   }
 
@@ -196,7 +194,6 @@ if (!app.requestSingleInstanceLock()) {
     const pool = eligibleNow();
     if (!pool.length) { scheduler.log('every persona is switched off: nothing to run'); return { ok: false, error: NONE_ON }; }
     const p = priority.pickPersona(pool);
-    stats.chargeBackground();
     scheduler.log(`starting persona session (${trigger}): ${p.name}`);
     return personaSessionActivity(p, 'background');
   }
@@ -204,14 +201,13 @@ if (!app.requestSingleInstanceLock()) {
   function runScatter() {
     if (activity) return { ok: false, error: `Busy: ${activity.label} is running.` };
     if (!eligibleNow().length) return { ok: false, error: NONE_ON };
-    if (stats.manualStatus().remaining <= 0) return { ok: false, error: 'No daily sessions left: try again tomorrow.' };
     const settings = settingsStore.get();
     return startActivity('scatter', { label: 'The Scatter' }, async ({ log: lg, onProgress, cancel }) => {
-      const res = await session.runScatter({ settings, log: lg, onProgress, cancel, chargeManual: stats.chargeManual, personas: eligibleNow() });
+      const res = await session.runScatter({ settings, log: lg, onProgress, cancel, personas: eligibleNow() });
       const text = `The Scatter ${res.cancelled ? 'stopped after' : 'visited'} ${res.pagesVisited} of ${res.totalPages} page(s) across ${res.personasTouched.length} of ${res.totalPersonas} personas; ${reach.short(res.reach)}${reachNote(res.reach)}`;
       lg(text);
       stats.logActivity('scatter', text, { pages: res.pagesLoaded, reach: reach.summary(res.reach) });
-      return { ...res, status: stats.manualStatus() };
+      return res;
     });
   }
 
@@ -345,7 +341,6 @@ if (!app.requestSingleInstanceLock()) {
       items.push({ type: 'separator' });
     }
     items.push({ label: `Background mode is ${bg.enabled ? 'on' : 'off'}`, enabled: false });
-    if (bg.enabled) items.push({ label: `Today: ${stats.backgroundCountToday()} of ${bg.runsPerDay} background sessions`, enabled: false });
     items.push({ label: bg.enabled ? 'Turn off background mode' : 'Turn on background mode', click: () => { settingsStore.set({ background: { enabled: !bg.enabled } }); if (bg.enabled) scheduler.cancelPending('turned off'); pushState(); } });
     items.push({ label: 'Run a session now', enabled: !activity, click: () => runBackgroundSession('tray') });
     items.push({ type: 'separator' }, { label: 'Check for updates', click: () => updates.check(true) });
@@ -448,7 +443,7 @@ if (!app.requestSingleInstanceLock()) {
       return { ok: true, evicted: res.evicted };
     });
 
-    handle('scatter:status', () => ({ ...stats.manualStatus(), personasOn: eligibleNow().length }));
+    handle('scatter:status', () => ({ personasOn: eligibleNow().length }));
     handle('scatter:run', () => runScatter());
 
     handle('background:run-now', () => runBackgroundSession('app'));
@@ -476,7 +471,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     handle('analyze:open-reports-folder', async () => { await shell.openPath(dataDir('reports')); return { ok: true }; });
 
-    handle('stats:summary', () => ({ ...stats.summary(), manual: stats.manualStatus(), background: scheduler.status() }));
+    handle('stats:summary', () => ({ ...stats.summary(), background: scheduler.status() }));
     handle('stats:activity', (n) => stats.activity(Number(n) || 50));
     handle('stats:surveillance', () => {
       const sv = stats.surveillance();

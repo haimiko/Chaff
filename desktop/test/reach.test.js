@@ -97,14 +97,15 @@ test('reconcile: Resource Timing reports minus failed requests', () => {
   assert.deepEqual(reach.reconcile([{ urls: ['http://x.test/'] }], []), ['http://x.test/']);
 });
 
-test('stats: reach is kept overall, today and per persona; the summary carries the message', () => {
+test('stats: reach is kept overall and per persona; the summary carries the message', () => {
   wipe();
   stats.recordReach('Fixture', { tried: 10, connected: 2, blocked: 8, other: 0 });
   stats.recordReach('Fixture', { tried: 5, connected: 1, blocked: 4, other: 0 });
   stats.recordReach('Other', { tried: 0, connected: 0, blocked: 0, other: 0 }); // nothing tried: ignored
   const p = stats.personaStats();
   assert.deepEqual(p.reach, { tried: 15, connected: 3, blocked: 12, other: 0 });
-  assert.deepEqual(p.today.reach, { tried: 15, connected: 3, blocked: 12, other: 0 });
+  assert.ok(!('today' in p));
+  assert.deepEqual(Object.keys(stats.summary().reach).sort(), ['message', 'overall']);
   assert.deepEqual(Object.keys(p.personaReach), ['Fixture']);
   const s = stats.summary();
   assert.equal(s.reach.overall.mostlyBlocked, true);

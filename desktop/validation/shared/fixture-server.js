@@ -4,7 +4,8 @@
  *
  * Two ways to reach the made-up tracker hosts:
  *   mode 'host' (desktop): the browser resolves every *.test host to this server (Chromium
- *     --host-resolver-rules); the Host header says which host was asked for.
+ *     --host-resolver-rules, or Firefox using this server as its HTTP proxy); the Host header or
+ *     the full URL on the request line says which host was asked for.
  *   mode 'path' (mobile): the app loads http://<server>/index.html and tracker requests come in as
  *     /t/<host>/<path>, matched by a test-only rule in the app.
  * Pages are written with {{T:host}} placeholders, filled in per mode.
@@ -32,6 +33,8 @@ function startFixtureServer({ mode = 'host', port = 0, bind = '127.0.0.1' } = {}
   const server = http.createServer((req, res) => {
     let host = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
     let p = req.url || '/';
+    // Firefox reaches *.test through this server as an HTTP proxy: the request line holds the full URL.
+    if (/^http:\/\//i.test(p)) { const u = new URL(p); host = u.hostname.toLowerCase(); p = u.pathname + u.search; }
     const m = /^\/t\/([a-z0-9.-]+\.test)(\/.*)?$/.exec(p);
     if (m) { host = m[1]; p = m[2] || '/'; }
     if (!host.endsWith('.test')) host = SITE_HOST; // the server's own address (path mode)

@@ -2,12 +2,13 @@
 // settings.json: every user setting in one JSON data file. It is parsed, never executed.
 const { readJson, writeJson } = require('./store');
 
-const RUNS_PER_DAY = [2, 5, 10, 98];
+const BROWSERS = ['auto', 'msedge', 'chrome', 'firefox'];
 
 const DEFAULTS = {
-  background: { enabled: false, runsPerDay: 2, activeHours: { enabled: false, start: 8, end: 23 } },
+  // Background mode: sessions while the computer is idle, a random 5-40 minutes apart; no daily ceiling.
+  background: { enabled: false, activeHours: { enabled: false, start: 8, end: 23 } },
   showBrowser: true,
-  browser: 'auto', // auto | msedge | chrome
+  browser: 'auto', // auto | msedge | chrome | firefox
   startWithWindows: false,
   arriveViaSearch: true, // sometimes reach a site through a real search on the engine instead of typing its address
   discovery: true,
@@ -33,11 +34,10 @@ function merge(def, val) {
 }
 
 function sanitize(s) {
-  if (!RUNS_PER_DAY.includes(s.background.runsPerDay)) s.background.runsPerDay = 2;
   const ah = s.background.activeHours;
   ah.start = Math.min(23, Math.max(0, Math.round(ah.start) || 0));
   ah.end = Math.min(24, Math.max(0, Math.round(ah.end) || 0));
-  if (!['auto', 'msedge', 'chrome'].includes(s.browser)) s.browser = 'auto';
+  if (!BROWSERS.includes(s.browser)) s.browser = 'auto';
   if (!['bing', 'duckduckgo'].includes(s.searchEngine)) s.searchEngine = 'bing';
   for (const [k, v] of Object.entries(s.personaEnabled)) {
     if (typeof v !== 'boolean' || !/^[a-z0-9-]{1,40}$/.test(k)) delete s.personaEnabled[k];
@@ -108,4 +108,4 @@ function settlePersonaChoices(personas, hasRun) {
   return add;
 }
 
-module.exports = { get, set, personaOn, defaultOn, missingChoices, settlePersonaChoices, DEFAULTS, RUNS_PER_DAY, migrate };
+module.exports = { get, set, personaOn, defaultOn, missingChoices, settlePersonaChoices, DEFAULTS, BROWSERS, migrate };

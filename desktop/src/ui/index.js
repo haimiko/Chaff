@@ -1,5 +1,5 @@
 'use strict';
-/* Home: hero + live log, today's numbers, scans, persona roster, the Scatter, activity. */
+/* Home: hero + live log, all-time numbers, scans, persona roster, the Scatter, activity. */
 const api = window.chaff;
 let state = null;
 let personas = [];
@@ -30,7 +30,7 @@ function build() {
         h('button', { class: 'accent', id: 'bgToggle', onclick: toggleBackground }, '...'),
         h('a', { href: 'about.html' }, 'How it works →'))),
     scope));
-  // today strip
+  // numbers strip
   main.append(h('section', { class: 'strip', id: 'strip' }));
   // background line
   main.append(h('div', { class: 'status', id: 'bgLine', style: 'margin:10px 2px 0' }));
@@ -48,8 +48,7 @@ function build() {
       h('button', { id: 'copyBtn', style: 'display:none', onclick: copyReport }, 'Copy report to clipboard'))));
   // personas
   main.append(h('section', { class: 'card', style: 'margin-top:22px' },
-    h('div', { class: 'spread' }, h('div', {}, h('div', { class: 'kicker' }, 'Put on a persona'), h('h2', { style: 'margin-top:4px' }, 'The cast')),
-      h('div', { class: 'status', id: 'budgetLine' })),
+    h('div', { class: 'spread' }, h('div', {}, h('div', { class: 'kicker' }, 'Put on a persona'), h('h2', { style: 'margin-top:4px' }, 'The cast'))),
     h('p', {}, 'Pick one to run a session now: it opens its own browser and reads 5 to 8 sites in its niche, with a pause between each. Each persona has its own switch: background mode and the Scatter use only the ones switched on.'),
     h('div', { class: 'tip', id: 'noneOn', style: 'display:none;margin-bottom:10px' }, 'Every persona is switched off, so no session can start. Turn on at least one persona: pick one below, or use Settings › Personas.'),
     h('div', { class: 'status', id: 'personaStatus' }),
@@ -59,7 +58,7 @@ function build() {
     h('div', { class: 'orbit', html: orbitSvg() }),
     h('div', { class: 'inner' },
       h('div', { class: 'kicker' }, 'Everything at once'), h('h2', { style: 'margin-top:4px' }, 'The Scatter'),
-      h('p', {}, 'Every persona\'s sites shuffled into one long run, so no two pages in a row come from the same "person". Each persona it reaches uses one of today\'s sessions.'),
+      h('p', {}, 'Every switched-on persona\'s sites shuffled into one long run, so no two pages in a row come from the same "person", with 10 to 30 seconds between pages.'),
       h('div', { class: 'row' }, h('button', { class: 'big', id: 'scatterBtn', onclick: scatterClick }, 'Scatter'), h('div', { class: 'status', id: 'scatterStatus' })),
       h('div', { class: 'status', id: 'scatterResult' }))));
   // activity
@@ -87,9 +86,8 @@ function renderState() {
   const next = bg.nextAt ? ` Next session around ${new Date(bg.nextAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : '';
   if (bg.enabled && state.personasOn === 0) setStatus($('#bgLine'), 'Background mode is on, but every persona is switched off: turn on at least one persona.', 'err');
   else setStatus($('#bgLine'), bg.enabled
-    ? `Background mode runs up to ${bg.runsPerDay} sessions a day after you have been away 2 minutes. ${bg.countToday} today.${next}${bg.inActiveHours ? '' : ' (Outside your active hours.)'}`
+    ? `Background mode runs sessions while you are away (after 2 minutes), a random 5 to 40 minutes apart.${next}${bg.inActiveHours ? '' : ' (Outside your active hours.)'}`
     : 'Background mode is off: personas only run when you start them.');
-  $('#budgetLine').textContent = `${state.manual.sessionsToday}/${state.manual.maxSessionsPerDay} sessions used today`;
   // activity box
   const box = $('#activityBox');
   box.style.display = a ? '' : 'none';
@@ -130,13 +128,12 @@ function addLog(line) {
   while (log.children.length > 60) log.firstChild.remove();
 }
 
-async function renderToday() {
+async function renderNumbers() {
   const s = await api.stats.summary();
-  const t = s.persona.today || {};
   $('#strip').replaceChildren(
-    h('div', { class: 'stat' }, h('b', {}, fmt(t.pages)), h('span', {}, 'pages browsed today')),
-    h('div', { class: 'stat' }, h('b', {}, fmt(t.trackers)), h('span', {}, 'tracker hits fed today')),
-    h('div', { class: 'stat' }, h('b', {}, fmt(s.persona.pagesVisitedAllTime)), h('span', {}, 'pages all time')),
+    h('div', { class: 'stat' }, h('b', {}, fmt(s.persona.pagesVisitedAllTime)), h('span', {}, 'pages browsed')),
+    h('div', { class: 'stat' }, h('b', {}, fmt(s.persona.sessionsAllTime)), h('span', {}, 'sessions')),
+    h('div', { class: 'stat' }, h('b', {}, fmt(s.persona.trackersFedAllTime)), h('span', {}, 'tracker hits fed')),
     h('div', { class: 'stat' }, h('b', { style: s.persona.streak ? 'color:var(--amber)' : '' }, s.persona.streak ? `${s.persona.streak} day${s.persona.streak === 1 ? '' : 's'}` : '0'), h('span', {}, 'noise streak')));
   const acts = await api.stats.activity(8);
   $('#activityList').replaceChildren(...(acts.length ? acts.map((x) => h('li', {}, h('span', {}, x.text), h('small', {}, ago(x.t))))
@@ -197,7 +194,7 @@ async function openModal(id) {
     h('div', { class: 'row' }, h('div', { class: 'pt r0', style: 'min-height:0;padding:0;background:none;box-shadow:none' }, h('div', { class: 'gl', html: glyph(p.icon) })),
       h('div', {}, h('h2', { style: 'margin:0' }, p.name, p.sensitive ? h('span', { class: 'pill amber', style: 'margin-left:8px;vertical-align:middle' }, 'sensitive') : null), h('small', {}, p.blurb))),
     enableRow,
-    h('p', { style: 'margin-top:12px' }, `Opens ${p.name}'s own browser profile (separate from yours) and reads 5 to 8 of its ${p.siteCount} sites, following a couple of links on each. Uses one of today's ${state.manual.maxSessionsPerDay} sessions.`),
+    h('p', { style: 'margin-top:12px' }, `Opens ${p.name}'s own browser profile (separate from yours) and reads 5 to 8 of its ${p.siteCount} sites, following a couple of links on each.`),
     h('div', { class: 'row' }, runBtn, runStatus),
     h('div', { class: 'row', style: 'margin-top:12px;font-size:12px;color:var(--mute)' },
       h('span', {}, plural(p.runs, 'run')), h('span', {}, `${fmt(p.pages)} pages`), h('span', {}, `${fmt(p.trackers)} tracker hits`),
@@ -226,10 +223,10 @@ async function renderScatter() {
   card.classList.toggle('running', !!a && a.kind === 'scatter');
   if (a && a.kind === 'scatter') { btn.textContent = a.stopping ? 'Stopping...' : 'Stop'; btn.disabled = a.stopping; } else {
     btn.textContent = 'Scatter';
-    btn.disabled = !s.personasOn || s.remaining <= 0 || !!a;
+    btn.disabled = !s.personasOn || !!a;
   }
   btn.title = s.personasOn ? '' : 'Turn on at least one persona first';
-  setStatus($('#scatterStatus'), s.personasOn ? `${s.sessionsToday}/${s.maxSessionsPerDay} daily sessions used` : 'Every persona is switched off');
+  setStatus($('#scatterStatus'), s.personasOn ? `${s.personasOn} persona${s.personasOn === 1 ? '' : 's'} switched on` : 'Every persona is switched off');
 }
 async function scatterClick() {
   if (state.activity && state.activity.kind === 'scatter') { await stop(); return; }
@@ -253,7 +250,7 @@ function describeDone(d) {
   const r = d.result || {};
   if (r.error) return [`${d.label}: ${r.error}`, 'err'];
   if (d.kind === 'scan') return [`${r.cancelled ? 'Stopped early.' : 'Done.'} ${plural(r.productsDone, 'site')} scanned${r.flagged && r.flagged.length ? `, caught ${[...new Set(r.flagged)].join(', ')}` : ''}.${r.outPath ? ' Report saved in the reports folder.' : ''}`, 'ok'];
-  if (d.kind === 'scatter') return [`${r.cancelled ? 'Stopped after' : 'Visited'} ${r.pagesVisited} of ${r.totalPages} shuffled pages across ${r.personasTouched.length} of ${r.totalPersonas} personas (${r.personasTouched.join(', ')}).${r.capReached ? ' Daily cap reached.' : ''}`, 'ok'];
+  if (d.kind === 'scatter') return [`${r.cancelled ? 'Stopped after' : 'Visited'} ${r.pagesVisited} of ${r.totalPages} shuffled pages across ${r.personasTouched.length} of ${r.totalPersonas} personas (${r.personasTouched.join(', ')}).`, 'ok'];
   return [`${d.persona}: ${r.cancelled ? 'stopped after' : 'visited'} ${r.pagesVisited} of ${r.totalPages} site(s), ${r.pagesLoaded} page(s).`, 'ok'];
 }
 
@@ -263,7 +260,7 @@ function describeDone(d) {
   await renderFooter();
   renderState();
   loadRoster();
-  renderToday();
+  renderNumbers();
   if (state.lastResult) {
     const [t, k] = describeDone(state.lastResult);
     setStatus(state.lastResult.kind === 'scan' ? $('#resultLine') : state.lastResult.kind === 'scatter' ? $('#scatterResult') : $('#personaStatus'), t, k);
@@ -277,7 +274,7 @@ function describeDone(d) {
   api.app.onLog((l) => { addLog(l); });
   api.app.onProgress((p) => {
     if (state.activity) { state.activity.progress = p; renderState(); }
-    if (p.kind !== 'scan') { loadRoster(); renderToday(); }
+    if (p.kind !== 'scan') { loadRoster(); renderNumbers(); }
   });
   api.app.onDone(async (d) => {
     const [t, k] = describeDone(d);
@@ -285,7 +282,7 @@ function describeDone(d) {
     setStatus(target, t, k);
     if (d.kind === 'scan' && d.result && d.result.outPath) $('#copyBtn').style.display = '';
     await loadRoster();
-    renderToday();
+    renderNumbers();
   });
-  setInterval(renderToday, 30000);
+  setInterval(renderNumbers, 30000);
 })();

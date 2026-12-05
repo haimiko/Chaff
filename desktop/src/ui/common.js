@@ -123,11 +123,10 @@ function backLink() { return h('a', { class: 'back', href: 'index.html' }, '← 
 /**
  * Tracker reach card: how many tracker requests reached the tracker vs were stopped by the network
  * (a DNS filter answering 0.0.0.0, a firewall, a blocker). Only reached trackers are credited.
- * @param {{overall:object, today:object, message:string}} r  stats summary().reach
+ * @param {{overall:object, message:string}} r  stats summary().reach
  */
 function reachCard(r, style = 'margin-top:20px') {
   const o = (r && r.overall) || { tried: 0 };
-  const t = (r && r.today) || { tried: 0 };
   const pct = (x) => `${Math.round((x || 0) * 100)}%`;
   const line = (label, x) => h('tr', {}, h('td', {}, label),
     h('td', {}, x.tried ? `${fmt(x.connected)} of ${fmt(x.tried)} reached (${pct(x.reachedShare)}), ${fmt(x.blocked)} blocked by the network` : 'nothing yet'));
@@ -136,5 +135,5 @@ function reachCard(r, style = 'margin-top:20px') {
       o.mostlyBlocked ? h('span', { class: 'pill red' }, `${pct(o.blockedShare)} blocked`) : (o.tried ? h('span', { class: 'pill mint' }, `${pct(o.reachedShare)} reached`) : null)),
     h('p', {}, 'A tracker counts as fed only when its request got an answer. Requests your network stopped (for example a DNS ad filter, a firewall or a blocker) are counted here as blocked, not as fed.'),
     r && r.message ? h('p', { class: o.mostlyBlocked ? 'warn' : '' }, r.message) : null,
-    h('table', {}, h('tbody', {}, line('All time', o), line('Today', t))));
+    h('table', {}, h('tbody', {}, line('All time', o))));
 }

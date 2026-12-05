@@ -56,8 +56,8 @@ function browserExe(choice = 'auto', env = process.env, os = process.platform) {
   return c ? c.exe : null;
 }
 
-/** Command-line arguments for the sign-in window: the profile folder and the page, nothing else. */
-function windowArgs(dir, url) { return [`--user-data-dir=${dir}`, url]; }
+/** Command-line arguments for the sign-in window: the profile folder, no implicit Edge sign-in, the page. */
+function windowArgs(dir, url) { return [`--user-data-dir=${dir}`, platform.EDGE_NO_IMPLICIT_SIGNIN, url]; }
 
 /**
  * Open the linked profile in the normal browser, with no automation attached (no Playwright, no

@@ -1,8 +1,8 @@
 # Chaff for Windows, macOS and Linux
 
 Chaff buries your real browsing in noise. It runs 30 made-up personas (a beekeeper, an opera buff, a model
-rocketeer...) through the installed Microsoft Edge or Google Chrome (Edge first on Windows, Chrome first on
-macOS and Linux), each in its own browser profile, so the trackers and data brokers profiling your connection collect
+rocketeer...) through the installed Microsoft Edge, Google Chrome or Firefox (Edge first on Windows, Chrome first on
+macOS and Linux, Firefox after them unless you pick it in Settings), each in its own browser profile, so the trackers and data brokers profiling your connection collect
 interests that are not yours. It can also scan shop pages with a persona's aged profile next to a fresh, empty
 one, to see which trackers react and whether prices differ.
 
@@ -14,9 +14,10 @@ It does not disguise the browser (no spoofed user agent, device or referrer).
 
 - Windows 10 or 11, x64; macOS 13 or later (Apple silicon or Intel); or 64-bit Linux (x64) with a desktop
   session (X11 or Wayland).
-- Microsoft Edge (preinstalled on Windows) or Google Chrome. No browser download is needed. On macOS Chrome is
-  used first, then Edge. On Linux Chrome, then Edge, then Chromium from the PATH (`chromium` or
-  `chromium-browser`); with none of them Chaff says to install Chrome or Chromium.
+- Microsoft Edge (preinstalled on Windows), Google Chrome or Firefox. No browser download is needed. On macOS Chrome
+  is used first, then Edge. On Linux Chrome, then Edge, then Chromium from the PATH (`chromium` or
+  `chromium-browser`). Firefox comes after them everywhere, or first when Settings > Browser says Firefox; with
+  none of them Chaff says what to install. See [Browsers](#browsers).
 - To build from source: Node.js 20+.
 
 ## Run from source
@@ -48,11 +49,14 @@ Scatter use only the ones switched on. A fresh install starts with six everyday 
 Suburban Homeowner, Houseplant Parent, Fly Fisher, Amateur Astronomer and Chess Club Regular. Three personas cover sensitive
 subjects (gut health, expecting a baby, day trading): they are labelled "sensitive", are never on by default, and
 switching one on shows a short note first. With every persona off no session starts, and the home screen says to
-turn one on. Manual sessions and the Scatter share a cap of 10 a day; background mode has its own daily number.
+turn one on. There is no daily limit: a session or a Scatter runs whenever you start one, and background mode keeps
+going while you are away, one session a random 5 to 40 minutes after the last (only while the computer is idle,
+and only in the active hours if you set them).
 
-Updating from a build that had points: switches you set are kept, personas you were already running stay on,
-and the rest (including the four new personas) start at the defaults above. Points and ranks are no longer shown
-or used; the plain stats (pages, sessions, tracker requests reached and blocked, top tracker domains, per-persona
+Updating from a build that had points or daily caps: switches you set are kept, personas you were already running
+stay on, and the rest (including the four new personas) start at the defaults above. Points, ranks, the daily
+session caps, the background "sessions per day" setting and the "today" counters are gone; old settings and stats
+files that still hold them load normally and drop them on the next save. The plain all-time stats (pages, sessions, tracker requests reached and blocked, top tracker domains, per-persona
 pages and trackers, the daily streak) are kept.
 
 The persona catalogue, tracker list and request counter are shared with the other Chaff apps: `../shared/` holds
@@ -64,8 +68,36 @@ the originals and `test/shared-drift.test.js` fails when the copies here (`src/e
 A tracker is credited (stats, per-persona observations, top trackers, scans) only when its request
 got an answer. Requests the network stops (a DNS filter answering 0.0.0.0, a refused or timed-out
 connection, a blocker) are counted as blocked, not as fed. Activity and Validation show how many tracker
-requests were reached vs blocked, overall and today, and say plainly when the network blocks most of them;
+requests were reached vs blocked, overall, and say plainly when the network blocks most of them;
 each activity entry carries the session's numbers. Code: `src/engine/reach.js`.
+
+## Browsers
+
+Chaff drives the installed browser through Playwright with a profile folder of its own for every persona
+(`profiles\<persona>\`); it never downloads a browser and never opens your own profile.
+
+- **Edge and Chrome** (and Chromium on Linux): every feature.
+- **Firefox**: pick it in Settings > Browser, or it is used when neither Edge nor Chrome is installed. Chaff drives
+  the installed Firefox over WebDriver BiDi (Playwright's `moz-firefox` channel); it is never Playwright's own
+  patched Firefox. Each persona's Firefox profile is `profiles\<persona>\firefox\`, apart from its Edge or Chrome
+  profile, so history does not carry over when you switch. Tracker counting works the same way (Playwright's
+  request and response events, and `validation/shared/counter.js` for validation). Chromium switches have no
+  Firefox meaning and are not passed; a visible Firefox window opens at Firefox's own size (Firefox has no window
+  size switch outside headless mode).
+  - Firefox must be at least as new as the version this build's Playwright targets (Firefox 159 for
+    playwright-core 1.65). An older Firefox refuses a protocol command at launch; Chaff then says so in the session
+    log and uses Edge or Chrome instead.
+  - Edge or Chrome only, also when Firefox is picked: linked accounts (the network guard blocks service workers and
+    uses Chromium features) and the Level 2 validation capture (Chromium's own network log). The Settings and
+    Validation screens say so.
+- **Edge's implicit sign-in.** Edge signs a new profile in to the Microsoft account Windows uses. Every Edge launch
+  (persona profiles, scans, validation, the linked profile and its sign-in window) adds `msImplicitSignin` to a
+  single `--disable-features` switch, merged with Playwright's own list, because Chromium keeps only the last such
+  switch. Before a persona profile opens, Chaff reads its `Local State`: if Edge recorded an implicit sign-in or
+  any profile in it has an account name, the persona's Edge/Chrome profile is deleted and starts fresh (its
+  Firefox profile is kept). The log names the persona only, never the account. The linked profile is never reset:
+  the Linked accounts screen says when it is signed in to the browser itself. Chaff does not change Edge policies or
+  your own Edge.
 
 ## Linked accounts (optional, off by default)
 
@@ -78,7 +110,8 @@ yourself. Rules, all enforced in code (`src/linked/`):
   automation, no DevTools port) and waits until you close it. On macOS it starts a new Chrome instance the same way
   (`open -n -W -a "Google Chrome" --args --user-data-dir=...`), with the profile under
   `~/Library/Application Support/Chaff/linked/profile`. On Linux it runs the Chrome, Edge or Chromium binary with
-  only `--user-data-dir` (`~/.config/Chaff/linked/profile`). It refuses if that profile is already open.
+  only `--user-data-dir` (`~/.config/Chaff/linked/profile`) and, everywhere, `--disable-features=msImplicitSignin`.
+  It refuses if that profile is already open.
 - Linked sessions: every request passes a network guard that blocks non-GET navigations, ad-click URLs, account,
   settings, payment, cart, messaging and posting pages, and provider pages outside a per-provider allow-list
   (YouTube watch pages, Amazon product pages). Chaff never types, fills or submits forms, or clicks buttons; it
@@ -102,7 +135,9 @@ npm run smoke -- sourdough-baker
 ```
 
 - `npm test`: unit tests for every module (node:test), plus validation level 1 and the linked-session guard
-  fixture tests (need Edge or Chrome, no internet; no real account is ever signed in).
+  fixture tests (need Edge or Chrome, no internet; no real account is ever signed in). Level 1 also runs against
+  Firefox when a new enough one is installed (it is skipped, with the reason, otherwise), and a real msedge launch
+  checks that its command line carries one `--disable-features` with Playwright's features and `msImplicitSignin`.
 - `npm run test:app`: starts the Electron app on a throwaway data folder, loads every window (no console errors
   allowed), checks the tray icon and calls every IPC channel. `-- --exe dist\win-unpacked\Chaff.exe` checks a build.
   In a Linux container add `-- --no-sandbox` (run it under `xvfb-run`); the app itself never disables the sandbox.
@@ -190,11 +225,11 @@ the table uses Windows separators):
 | Path | What |
 |---|---|
 | `settings.json` | All settings (plain JSON, read as data only) |
-| `engine\persona-stats.json`, `session-count.json`, `background-run-count.json`, `activity-log.json` | Persona stats, daily budgets, activity log |
+| `engine\persona-stats.json`, `activity-log.json` | All-time persona stats, activity log (`session-count.json` and `background-run-count.json` from older builds are no longer read) |
 | `engine\persona-url-overrides.json`, `persona-url-failures.json`, `persona-removed-since-add.json`, `persona-tracker-observations.json` | Each persona's added/removed sites, 3-strike health, trackers seen per site |
 | `engine\engine.log`, `engine\idle.log` | Session log, background scheduler log |
 | `scans\*.json` | Scan stats, caught sites, priority trackers |
-| `profiles\<persona>\` | Each persona's own browser profile |
+| `profiles\<persona>\`, `profiles\<persona>\firefox\` | Each persona's own Edge/Chrome profile, and its Firefox profile |
 | `reports\<run>.json`, `reports\<run>-evidence\` | Saved scan reports, screenshots of flagged pages (Chaff's own profiles only) |
 | `validation\` | Level 3 state, control profile and report, level 4 tally |
 | `linked\profile\`, `linked\state.json`, `linked\activity-<provider>.json` | Linked-account browser profile, consents and pauses, per-provider activity log |

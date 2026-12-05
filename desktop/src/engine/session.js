@@ -290,7 +290,7 @@ async function runPersonaSession(persona, { log = () => {}, onProgress = () => {
   onProgress({ current: 0, total: urls.length });
   let opened;
   try {
-    opened = await openPersona(persona, settings, launch);
+    opened = await openPersona(persona, settings, { ...launch, log });
   } catch (e) {
     return { ...out, ok: false, error: String(e.message).split('\n')[0] };
   }
@@ -323,10 +323,9 @@ async function runPersonaSession(persona, { log = () => {}, onProgress = () => {
 
 /**
  * The Scatter: the session sites of every given persona (the caller passes only the
- * switched-on ones) shuffled together into one run. Each persona first
- * touched in the run uses one of the day's manual sessions (chargeManual).
+ * switched-on ones) shuffled together into one run, 10-30 seconds between pages.
  */
-async function runScatter({ log = () => {}, onProgress = () => {}, cancel = { requested: false }, settings, chargeManual, personas = roster.all(), gapRange = [10, 30] }) {
+async function runScatter({ log = () => {}, onProgress = () => {}, cancel = { requested: false }, settings, personas = roster.all(), gapRange = [10, 30] }) {
   const prio = priority.priorityDomains();
   const obs = roster.observations();
   let queue = [];
@@ -335,21 +334,18 @@ async function runScatter({ log = () => {}, onProgress = () => {}, cancel = { re
   log(`Shuffled ${queue.length} pages from ${personas.length} personas into one run.`);
   onProgress({ current: 0, total: queue.length });
   const touched = new Set();
-  const out = { pagesVisited: 0, pagesLoaded: 0, cancelled: false, totalPages: queue.length, personasTouched: [], capReached: false, reach: reach.add(null, null) };
+  const out = { pagesVisited: 0, pagesLoaded: 0, cancelled: false, totalPages: queue.length, personasTouched: [], reach: reach.add(null, null) };
   let open = null; // {persona, ctx, state}
   try {
     for (let i = 0; i < queue.length; i++) {
       const { persona, url } = queue[i];
       if (cancel.requested) { out.cancelled = true; log(`Stopped after ${i} of ${queue.length} pages.`); break; }
-      if (!touched.has(persona.id)) {
-        if (!chargeManual()) { out.capReached = true; log(`Daily session cap (${stats.MANUAL_PER_DAY}) reached: the Scatter ends here.`); break; }
-        touched.add(persona.id);
-      }
+      touched.add(persona.id);
       if (!open || open.persona.id !== persona.id) {
         if (open) await closeContext(open.ctx);
         open = null;
         try {
-          const o = await openPersona(persona, settings);
+          const o = await openPersona(persona, settings, { log });
           open = { persona, ...o };
         } catch (e) {
           log(`  could not open ${persona.name}'s browser: ${String(e.message).split('\n')[0]}`);

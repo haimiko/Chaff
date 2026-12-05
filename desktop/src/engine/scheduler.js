@@ -1,14 +1,14 @@
 'use strict';
-// Background mode: when the computer has been idle for 2 minutes, wait a random 5-40 minutes
-// (5-15 at 98/day) and run one weighted-random persona session, up to runsPerDay sessions a day.
-// Settings are re-read from disk on every tick, so UI changes apply at once.
+// Background mode: when the computer has been idle for 2 minutes, wait a random 5-40 minutes and
+// run one weighted-random persona session; while the computer stays idle the next one is again
+// 5-40 minutes after the last ended. There is no daily ceiling: the gap and the idle rule keep the
+// pace gentle on sites. Settings are re-read from disk on every tick, so UI changes apply at once.
 const settingsStore = require('../core/settings');
-const stats = require('../core/stats');
 const { appendLine } = require('../core/store');
-const { dayKey } = require('../core/dates');
 
 const TICK_MS = 5000;
 const IDLE_SECONDS = 120;
+const GAP_MINUTES = [5, 40];
 
 function inActiveHours(ah, d = new Date()) {
   if (!ah || !ah.enabled) return true;
@@ -24,7 +24,6 @@ function createScheduler(hooks) {
   let timer = null;
   let pending = null; // {timeout, at}
   let wasIdle = false;
-  let day = dayKey();
   const log = (line) => appendLine('engine/idle.log', line);
 
   function cancelPending(reason) {
@@ -38,7 +37,6 @@ function createScheduler(hooks) {
     pending = null;
     const s = settingsStore.get().background;
     if (!s.enabled) { log('skip: background mode is off'); return; }
-    if (stats.backgroundCountToday() >= s.runsPerDay) { log('skip: daily limit reached'); return; }
     if (!inActiveHours(s.activeHours)) { log('skip: outside active hours'); return; }
     if (hooks.isBusy()) { log('skip: another activity is running'); return; }
     try {
@@ -49,7 +47,6 @@ function createScheduler(hooks) {
   }
 
   function tick() {
-    if (day !== dayKey()) { day = dayKey(); log('new day: background count reset'); }
     const s = settingsStore.get().background;
     let idleS = 0;
     try { idleS = hooks.getIdleSeconds(); } catch { idleS = 0; }
@@ -59,8 +56,8 @@ function createScheduler(hooks) {
     wasIdle = idle;
     if (!idle) cancelPending('user is back');
     else if (!s.enabled) cancelPending('background mode turned off');
-    else if (!pending && !hooks.isBusy() && stats.backgroundCountToday() < s.runsPerDay && inActiveHours(s.activeHours)) {
-      const [lo, hi] = s.runsPerDay === 98 ? [5, 15] : [5, 40];
+    else if (!pending && !hooks.isBusy() && inActiveHours(s.activeHours)) {
+      const [lo, hi] = GAP_MINUTES;
       const mins = lo + Math.random() * (hi - lo);
       const at = Date.now() + mins * 60000;
       pending = { timeout: setTimeout(fire, mins * 60000), at };
@@ -75,8 +72,7 @@ function createScheduler(hooks) {
     status() {
       const s = settingsStore.get().background;
       return {
-        enabled: s.enabled, runsPerDay: s.runsPerDay, activeHours: s.activeHours, idle: wasIdle,
-        countToday: stats.backgroundCountToday(), nextAt: pending ? new Date(pending.at).toISOString() : null,
+        enabled: s.enabled, activeHours: s.activeHours, idle: wasIdle, nextAt: pending ? new Date(pending.at).toISOString() : null,
         inActiveHours: inActiveHours(s.activeHours),
       };
     },
@@ -85,4 +81,4 @@ function createScheduler(hooks) {
   };
 }
 
-module.exports = { createScheduler, inActiveHours, IDLE_SECONDS };
+module.exports = { createScheduler, inActiveHours, IDLE_SECONDS, GAP_MINUTES };
