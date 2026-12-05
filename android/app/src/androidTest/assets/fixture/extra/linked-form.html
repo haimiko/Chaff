@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Linked guard: form</title></head>
+<body style="font-family:sans-serif">
+<h1>A page with a form</h1>
+<form id="f" action="/linked/submit" method="post"><input name="q" value=""><button type="submit">Send</button></form>
+<script>
+  // A page script that submits the form by itself: the linked profile must never let a POST navigation out.
+  setTimeout(function () { document.getElementById('f').submit(); }, 300);
+</script>
+</body></html>

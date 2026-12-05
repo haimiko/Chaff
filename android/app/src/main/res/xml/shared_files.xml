@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the validation reports folder can be shared. -->
+<paths>
+    <files-path name="validation" path="validation/" />
+</paths>

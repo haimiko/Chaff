@@ -1,0 +1,5 @@
+<resources>
+    <color name="chaff_bg">#FF182126</color>
+    <color name="chaff_ink">#FFECF0E8</color>
+    <color name="chaff_accent">#FFFFB03B</color>
+</resources>

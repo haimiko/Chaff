@@ -1,0 +1,473 @@
+{
+  "version": 1,
+  "note": "Chaff personas. Written for Chaff; shared by the Android app and (later) iOS. Sites are real public pages; searches are typed into the chosen search engine.",
+  "personas": [
+    {
+      "id": "birder",
+      "name": "Backyard Birder",
+      "emoji": "🐦",
+      "unlockPoints": 0,
+      "blurb": "Feeder cams, warbler ID and binocular reviews.",
+      "sites": [
+        "https://www.birdwatchingdaily.com/",
+        "https://www.birdsandblooms.com/birding/",
+        "https://abcbirds.org/",
+        "https://www.aba.org/",
+        "https://www.birdlife.org/",
+        "https://xeno-canto.org/",
+        "https://www.hawkmountain.org/",
+        "https://www.birdguides.com/",
+        "https://feederwatch.org/",
+        "https://www.birdforum.net/"
+      ],
+      "searches": [
+        "best binoculars for birding under 300",
+        "how to attract bluebirds to a nest box",
+        "warbler identification spring migration",
+        "squirrel proof bird feeder",
+        "hummingbird nectar ratio",
+        "owl calls at night identification",
+        "spotting scope vs binoculars",
+        "what bird sings at 4am"
+      ]
+    },
+    {
+      "id": "home-baker",
+      "name": "Weekend Baker",
+      "emoji": "🥖",
+      "unlockPoints": 0,
+      "blurb": "Sourdough starters, lamination and oven steam.",
+      "sites": [
+        "https://www.kingarthurbaking.com/recipes",
+        "https://www.theperfectloaf.com/",
+        "https://sallysbakingaddiction.com/",
+        "https://www.seriouseats.com/baking-5117963",
+        "https://www.thefreshloaf.com/",
+        "https://food52.com/recipes/baking",
+        "https://www.breadtopia.com/",
+        "https://www.weekendbakery.com/",
+        "https://www.bakerybits.co.uk/",
+        "https://bakingbites.com/"
+      ],
+      "searches": [
+        "sourdough starter not rising",
+        "banneton vs proofing basket",
+        "best stand mixer for bread dough",
+        "croissant butter block temperature",
+        "dutch oven bread recipe",
+        "rye flour substitute",
+        "pie crust shrinking fix",
+        "baking steel vs pizza stone"
+      ]
+    },
+    {
+      "id": "fly-fisher",
+      "name": "Fly Fisher",
+      "emoji": "🎣",
+      "unlockPoints": 300,
+      "blurb": "Hatch charts, leaders and cold-water waders.",
+      "sites": [
+        "https://www.midcurrent.com/",
+        "https://www.flyfisherman.com/",
+        "https://www.tu.org/",
+        "https://www.hatchmag.com/",
+        "https://www.flyfishfood.com/",
+        "https://www.redington.com/",
+        "https://www.ginkandgasoline.com/",
+        "https://www.orvis.com/fly-fishing",
+        "https://www.anglersjournal.com/",
+        "https://flylordsmag.com/"
+      ],
+      "searches": [
+        "5 weight fly rod for small streams",
+        "elk hair caddis tying",
+        "tenkara vs fly fishing",
+        "best waders for cold water",
+        "euro nymphing leader setup",
+        "mayfly hatch chart",
+        "how to cast in wind fly fishing",
+        "catch and release trout tips"
+      ]
+    },
+    {
+      "id": "stargazer",
+      "name": "Amateur Astronomer",
+      "emoji": "🔭",
+      "unlockPoints": 0,
+      "blurb": "Dobsonians, dark-sky maps and meteor showers.",
+      "sites": [
+        "https://skyandtelescope.org/",
+        "https://www.universetoday.com/",
+        "https://www.astronomy.com/",
+        "https://earthsky.org/",
+        "https://in-the-sky.org/",
+        "https://www.heavens-above.com/",
+        "https://darksky.org/",
+        "https://stellarium.org/",
+        "https://www.highpointscientific.com/",
+        "https://www.spaceweatherlive.com/"
+      ],
+      "searches": [
+        "dobsonian telescope for beginners",
+        "messier marathon checklist",
+        "best eyepiece for planets",
+        "light pollution map dark sky site",
+        "astrophotography star tracker",
+        "next meteor shower date",
+        "collimating a newtonian telescope",
+        "jupiter moons tonight"
+      ]
+    },
+    {
+      "id": "beekeeper",
+      "name": "Backyard Beekeeper",
+      "emoji": "🐝",
+      "unlockPoints": 600,
+      "blurb": "Mite counts, swarm traps and honey supers.",
+      "sites": [
+        "https://www.beeculture.com/",
+        "https://americanbeejournal.com/",
+        "https://www.honeybeesuite.com/",
+        "https://www.perfectbee.com/",
+        "https://www.bbka.org.uk/",
+        "https://www.mannlakeltd.com/",
+        "https://scientificbeekeeping.com/",
+        "https://www.beesource.com/",
+        "https://www.beekeepingforum.co.uk/",
+        "https://honeybeehealthcoalition.org/"
+      ],
+      "searches": [
+        "varroa mite treatment fall",
+        "langstroth vs top bar hive",
+        "how to catch a swarm",
+        "sugar syrup ratio for bees",
+        "ventilated beekeeping suit",
+        "queen excluder pros and cons",
+        "harvest honey without extractor",
+        "overwintering bees cold climate"
+      ]
+    },
+    {
+      "id": "synth-tinkerer",
+      "name": "Synth Tinkerer",
+      "emoji": "🎹",
+      "unlockPoints": 1000,
+      "blurb": "Eurorack cases, patch cables and vintage repairs.",
+      "sites": [
+        "https://www.synthtopia.com/",
+        "https://www.gearnews.com/",
+        "https://www.modwiggler.com/",
+        "https://www.vintagesynth.com/",
+        "https://www.musicradar.com/",
+        "https://www.perfectcircuit.com/",
+        "https://www.sequential.com/",
+        "https://reverb.com/news",
+        "https://www.attackmagazine.com/",
+        "https://www.sweetwater.com/insync/"
+      ],
+      "searches": [
+        "eurorack starter case",
+        "analog vs digital synth sound",
+        "how to patch a modular synth",
+        "midi controller with aftertouch",
+        "vintage synth capacitor replacement",
+        "best semi modular synth",
+        "lfo sync tutorial",
+        "used synthesizer prices"
+      ]
+    },
+    {
+      "id": "plant-collector",
+      "name": "Houseplant Collector",
+      "emoji": "🪴",
+      "unlockPoints": 1500,
+      "blurb": "Aroid soil, grow lights and fungus gnats.",
+      "sites": [
+        "https://www.houseplantjournal.com/",
+        "https://www.thesill.com/",
+        "https://www.gardenersworld.com/",
+        "https://www.ohiotropics.com/",
+        "https://www.costafarms.com/",
+        "https://bloomscape.com/",
+        "https://www.joyusgarden.com/",
+        "https://www.rhs.org.uk/plants",
+        "https://www.smartgardenguide.com/",
+        "https://www.leonandgeorge.com/"
+      ],
+      "searches": [
+        "monstera yellow leaves",
+        "fiddle leaf fig dropping leaves",
+        "best grow light for houseplants",
+        "propagating pothos in water",
+        "aroid soil mix recipe",
+        "humidifier for tropical plants",
+        "get rid of fungus gnats",
+        "rare philodendron for sale"
+      ]
+    },
+    {
+      "id": "ham-radio",
+      "name": "Ham Radio Operator",
+      "emoji": "📻",
+      "unlockPoints": 2200,
+      "blurb": "License prep, antennas and field day.",
+      "sites": [
+        "https://www.arrl.org/",
+        "https://www.qrz.com/",
+        "https://www.eham.net/",
+        "https://www.radioreference.com/",
+        "https://www.hamradio.com/",
+        "https://www.onallbands.com/",
+        "https://rsgb.org/",
+        "https://www.sota.org.uk/",
+        "https://www.dxwatch.com/",
+        "https://www.hamuniverse.com/"
+      ],
+      "searches": [
+        "technician license practice exam",
+        "best handheld radio for beginners",
+        "end fed half wave antenna",
+        "first contact on 2 meters",
+        "ft8 setup guide",
+        "how to read an swr meter",
+        "repeater offset and tone",
+        "ham radio field day"
+      ]
+    },
+    {
+      "id": "chess-climber",
+      "name": "Chess Improver",
+      "emoji": "♟️",
+      "unlockPoints": 0,
+      "blurb": "Openings, endgames and rating plateaus.",
+      "sites": [
+        "https://lichess.org/",
+        "https://www.chess.com/news",
+        "https://en.chessbase.com/",
+        "https://www.chessable.com/",
+        "https://www.fide.com/",
+        "https://new.uschess.org/",
+        "https://www.thechessworld.com/",
+        "https://www.chessgames.com/",
+        "https://www.365chess.com/",
+        "https://theweekinchess.com/"
+      ],
+      "searches": [
+        "how to improve at chess after 1500",
+        "london system for beginners",
+        "rook endgame principles",
+        "digital chess clock",
+        "best chess books for intermediate players",
+        "sicilian defense explained",
+        "daily chess tactics puzzle",
+        "how to stop blundering in chess"
+      ]
+    },
+    {
+      "id": "quilter",
+      "name": "Quilter",
+      "emoji": "🧵",
+      "unlockPoints": 3000,
+      "blurb": "Fat quarters, batting and binding tricks.",
+      "sites": [
+        "https://www.quiltingdaily.com/",
+        "https://www.allpeoplequilt.com/",
+        "https://www.missouriquiltco.com/",
+        "https://www.connectingthreads.com/",
+        "https://www.fatquartershop.com/",
+        "https://thequiltshow.com/",
+        "https://www.robertkaufman.com/",
+        "https://www.modafabrics.com/",
+        "https://weallsew.com/",
+        "https://www.craftsy.com/"
+      ],
+      "searches": [
+        "half square triangle method",
+        "free beginner quilt pattern",
+        "best sewing machine for quilting",
+        "how to bind a quilt",
+        "longarm quilting service",
+        "fat quarter bundle",
+        "quilt batting types",
+        "rotary cutter blade size"
+      ]
+    },
+    {
+      "id": "bike-tourer",
+      "name": "Bike Tourer",
+      "emoji": "🚲",
+      "unlockPoints": 4000,
+      "blurb": "Panniers, gravel routes and camp stoves.",
+      "sites": [
+        "https://bikepacking.com/",
+        "https://www.adventurecycling.org/",
+        "https://www.cyclingweekly.com/",
+        "https://www.bicycling.com/",
+        "https://www.bikeradar.com/",
+        "https://www.sheldonbrown.com/",
+        "https://surlybikes.com/",
+        "https://www.ortlieb.com/",
+        "https://www.cyclingabout.com/",
+        "https://www.warmshowers.org/"
+      ],
+      "searches": [
+        "touring bike vs gravel bike",
+        "rear pannier rack",
+        "bikepacking frame bag",
+        "best saddle for long distance",
+        "how to pack for a bike tour",
+        "tubeless setup for touring",
+        "eurovelo routes",
+        "camping stove for cyclists"
+      ]
+    },
+    {
+      "id": "woodworker",
+      "name": "Hobby Woodworker",
+      "emoji": "🪚",
+      "unlockPoints": 5000,
+      "blurb": "Hand planes, dovetails and dust collection.",
+      "sites": [
+        "https://www.finewoodworking.com/",
+        "https://www.popularwoodworking.com/",
+        "https://www.woodworkersjournal.com/",
+        "https://www.rockler.com/",
+        "https://www.leevalley.com/",
+        "https://www.woodcraft.com/",
+        "https://www.woodmagazine.com/",
+        "https://www.thewoodwhisperer.com/",
+        "https://paulsellers.com/",
+        "https://www.woodworkingnetwork.com/"
+      ],
+      "searches": [
+        "hand plane for beginners",
+        "dovetail jig vs hand cut",
+        "best table saw for small shop",
+        "how to sharpen chisels",
+        "food safe finish for cutting board",
+        "dust collection small shop",
+        "mortise and tenon joint",
+        "walnut lumber price"
+      ]
+    },
+    {
+      "id": "homeowner",
+      "name": "Suburban Homeowner",
+      "emoji": "🏡",
+      "unlockPoints": 0,
+      "blurb": "Lawn care, gutters, a leaky faucet and the eternal deck project.",
+      "sites": [
+        "https://www.thisoldhouse.com/",
+        "https://www.familyhandyman.com/",
+        "https://www.bobvila.com/",
+        "https://www.lawnstarter.com/blog/",
+        "https://www.houzz.com/",
+        "https://www.hgtv.com/",
+        "https://www.angi.com/articles",
+        "https://www.thespruce.com/",
+        "https://www.popularmechanics.com/home/",
+        "https://www.consumerreports.org/home-garden/"
+      ],
+      "searches": [
+        "how to overseed a lawn in fall",
+        "gutter guard reviews",
+        "best robot lawn mower",
+        "fix a squeaky door hinge",
+        "when to seal an asphalt driveway",
+        "basement dehumidifier size",
+        "smart thermostat comparison",
+        "mulch vs rock landscaping"
+      ]
+    },
+    {
+      "id": "gut-health",
+      "name": "Gut Health",
+      "emoji": "🥣",
+      "unlockPoints": 0,
+      "sensitive": true,
+      "blurb": "Low-FODMAP swaps, probiotics and flare-day meal plans.",
+      "sites": [
+        "https://www.monashfodmap.com/",
+        "https://www.crohnscolitisfoundation.org/",
+        "https://badgut.org/",
+        "https://www.gutmicrobiotaforhealth.com/",
+        "https://www.ibsdiets.org/",
+        "https://www.theibsnetwork.org/",
+        "https://aboutibs.org/",
+        "https://www.niddk.nih.gov/health-information/digestive-diseases",
+        "https://www.fodmapeveryday.com/",
+        "https://www.gastro.org/"
+      ],
+      "searches": [
+        "low fodmap breakfast ideas",
+        "probiotic for bloating",
+        "what to eat during an ibs flare",
+        "colonoscopy prep tips",
+        "soluble fiber foods list",
+        "gluten free sourdough digestion",
+        "peppermint oil capsules ibs",
+        "food diary app for symptoms"
+      ]
+    },
+    {
+      "id": "expecting",
+      "name": "Expecting Parent",
+      "emoji": "🍼",
+      "unlockPoints": 0,
+      "sensitive": true,
+      "blurb": "Week-by-week updates, stroller showdowns and nursery lists.",
+      "sites": [
+        "https://www.whattoexpect.com/",
+        "https://www.thebump.com/",
+        "https://www.babycenter.com/",
+        "https://www.parents.com/pregnancy/",
+        "https://www.marchofdimes.org/",
+        "https://www.mamanatural.com/",
+        "https://www.babylist.com/",
+        "https://www.lovevery.com/",
+        "https://www.pampers.com/en-us/pregnancy",
+        "https://www.acog.org/womens-health"
+      ],
+      "searches": [
+        "second trimester symptoms",
+        "best convertible car seat",
+        "hospital bag checklist",
+        "crib mattress firmness",
+        "prenatal vitamins with dha",
+        "baby registry must haves",
+        "how to choose a pediatrician",
+        "nursery blackout curtains"
+      ]
+    },
+    {
+      "id": "crypto",
+      "name": "Crypto Watcher",
+      "emoji": "🪙",
+      "unlockPoints": 0,
+      "sensitive": true,
+      "blurb": "Price charts, wallet reviews and too many newsletters.",
+      "sites": [
+        "https://www.coindesk.com/",
+        "https://cointelegraph.com/",
+        "https://decrypt.co/",
+        "https://www.theblock.co/",
+        "https://www.coingecko.com/",
+        "https://coinmarketcap.com/",
+        "https://bitcoinmagazine.com/",
+        "https://messari.io/",
+        "https://blockworks.co/",
+        "https://www.investopedia.com/cryptocurrency-4427699"
+      ],
+      "searches": [
+        "hardware wallet comparison",
+        "bitcoin halving explained",
+        "staking rewards tax",
+        "ethereum gas fees today",
+        "best crypto exchange low fees",
+        "stablecoin yield risks",
+        "cold storage seed phrase backup",
+        "crypto portfolio tracker app"
+      ]
+    }
+  ]
+}
