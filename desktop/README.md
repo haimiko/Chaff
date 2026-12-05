@@ -45,7 +45,7 @@ Chaff says background mode can't see idle time there (use "Run a session now").
 All 30 personas are available from the start; there are no points, ranks or unlocks. You decide what runs: every
 persona has its own switch (Settings > Personas, or its card on the home screen), and background mode and the
 Scatter use only the ones switched on. A fresh install starts with six everyday personas on: Sourdough Baker,
-Suburban Homeowner, Plant Parent, Fly Fisher, Stargazer and Chess Regular. Three personas cover sensitive
+Suburban Homeowner, Houseplant Parent, Fly Fisher, Amateur Astronomer and Chess Club Regular. Three personas cover sensitive
 subjects (gut health, expecting a baby, day trading): they are labelled "sensitive", are never on by default, and
 switching one on shows a short note first. With every persona off no session starts, and the home screen says to
 turn one on. Manual sessions and the Scatter share a cap of 10 a day; background mode has its own daily number.

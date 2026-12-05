@@ -26,8 +26,8 @@ tested; expect rough edges.
 
 - **Personas**: 30 made-up people, each with their own sites and searches, the same on every
   platform. All of them are available from the start and you choose which ones run. Six everyday
-  ones are on after installing (sourdough baker, suburban homeowner, plant parent, fly fisher,
-  stargazer, chess regular). Personas in sensitive categories (health, pregnancy, finance) are
+  ones are on after installing (Sourdough Baker, Suburban Homeowner, Houseplant Parent, Fly Fisher,
+  Amateur Astronomer, Chess Club Regular). Personas in sensitive categories (health, pregnancy, finance) are
   never on until you turn them on.
 - **Noise sessions**: visits persona sites and runs real searches, reads pages for a few seconds and
   follows a couple of same-site links. It never logs in, fills forms, buys anything or downloads files.
