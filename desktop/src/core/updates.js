@@ -3,13 +3,14 @@
 // clicks: an automatic check (off by default, Settings > Updates) only tells the user a new
 // version exists; "Check for updates" in the menu always works. Installed copies only: the
 // portable exe cannot replace itself, and macOS only installs updates into a code-signed app (the
-// Mac build is unsigned), so both are pointed to the releases page instead.
+// Mac build is unsigned), so both are pointed to the releases page instead. On Linux only an AppImage
+// updates itself; a .deb install is left to the package manager.
 const { app, dialog, shell, Notification } = require('electron');
 const settingsStore = require('./settings');
 const { appendLine } = require('./store');
 
-const OWNER = 'fexare';
-const REPO = 'myOpenFrankOS';
+const OWNER = 'haimiko';
+const REPO = 'Chaff';
 const RELEASES_URL = `https://github.com/${OWNER}/${REPO}/releases`;
 const CHECK_EVERY_MS = 6 * 3600000;
 
@@ -22,7 +23,10 @@ const log = (m) => appendLine('update.log', m);
 
 function isPortable() { return !!process.env.PORTABLE_EXECUTABLE_FILE; }
 /** Can this copy download and install an update itself? */
-function selfUpdates(platform = process.platform) { return !isPortable() && platform !== 'darwin'; }
+function selfUpdates(platform = process.platform, env = process.env) {
+  if (platform === 'linux') return !!env.APPIMAGE;
+  return !isPortable() && platform !== 'darwin';
+}
 function setState(patch) { state = { ...state, ...patch }; onChange(state); }
 
 function getUpdater() {
@@ -51,7 +55,7 @@ function getUpdater() {
 /** Ask the user whether to download and install a version that is available. */
 async function offer(version) {
   if (!selfUpdates()) {
-    const why = isPortable() ? 'The portable version cannot update itself.' : 'This Mac build is not code-signed, so it cannot update itself.';
+    const why = isPortable() ? 'The portable version cannot update itself.' : process.platform === 'linux' ? 'Chaff was installed as a package, so your package manager updates it.' : 'This Mac build is not code-signed, so it cannot update itself.';
     const r = await dialog.showMessageBox({ type: 'info', buttons: ['Open releases page', 'Later'], defaultId: 0, cancelId: 1, message: `Chaff ${version} is available.`, detail: `${why} Download the new version from the releases page.` });
     if (r.response === 0) shell.openExternal(RELEASES_URL);
     return { ok: true, opened: r.response === 0 };

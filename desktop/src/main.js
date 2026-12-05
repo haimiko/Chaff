@@ -32,8 +32,25 @@ if (!app.requestSingleInstanceLock()) {
   // macOS: no Dock icon while Chaff lives only in the menu bar.
   const dockHide = () => { if (IS_MAC && app.dock) app.dock.hide(); };
   const dockShow = () => { if (IS_MAC && app.dock) app.dock.show(); };
+  const IS_LINUX = process.platform === 'linux';
+  // Linux: a desktop that shows no tray icons (stock GNOME) keeps the window open instead.
+  let trayMissing = false;
+  // Linux on Wayland: the system idle time may stay 0, so background mode never sees you away.
+  const WAYLAND = platform.isWayland();
+  const idleSamples = [];
+  let lastIdleSample = 0;
+  function idleSeconds() {
+    const v = powerMonitor.getSystemIdleTime();
+    if (WAYLAND && Date.now() - lastIdleSample >= 60000) {
+      lastIdleSample = Date.now();
+      idleSamples.push(v);
+      if (idleSamples.length > platform.IDLE_SAMPLES) idleSamples.shift();
+    }
+    return v;
+  }
+  const idleStatus = () => ({ wayland: WAYLAND, blind: platform.idleBlind(idleSamples, WAYLAND) });
 
-  const ISSUES_URL = 'https://github.com/fexare/myOpenFrankOS/issues';
+  const ISSUES_URL = 'https://github.com/haimiko/Chaff/issues';
   const UI = path.join(__dirname, 'ui');
   const ASSETS = path.join(__dirname, '..', 'assets');
   const firstRun = !fs.existsSync(path.join(dataRoot(), 'settings.json'));
@@ -84,7 +101,9 @@ if (!app.requestSingleInstanceLock()) {
       updates: updates.status(),
       scanPersona: capture.scanPersona(),
       issuesUrl: ISSUES_URL,
-      trayReady: !!tray,
+      trayReady: !!tray && !trayMissing,
+      trayMissing,
+      idle: idleStatus(),
       dataFolder: dataRoot(),
     };
   }
@@ -254,7 +273,7 @@ if (!app.requestSingleInstanceLock()) {
 
   // ---------- scheduler ----------
   const scheduler = createScheduler({
-    getIdleSeconds: () => powerMonitor.getSystemIdleTime(),
+    getIdleSeconds: () => idleSeconds(),
     isBusy: () => !!activity,
     startSession: async () => { runBackgroundSession('idle'); },
     onTick: () => refreshTray(),
@@ -272,7 +291,13 @@ if (!app.requestSingleInstanceLock()) {
       return { action: 'deny' };
     });
     win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) { e.preventDefault(); if (/^https?:\/\//i.test(url)) shell.openExternal(url); } });
-    win.on('close', (e) => { if (!quitting) { e.preventDefault(); win.hide(); dockHide(); } });
+    win.on('close', (e) => {
+      if (quitting) return;
+      e.preventDefault();
+      if (trayMissing) { win.minimize(); return; } // no tray icon to bring it back
+      win.hide();
+      dockHide();
+    });
     win.on('closed', () => { win = null; });
     win.once('ready-to-show', () => win.show());
     loadPage(page || 'index.html');
@@ -339,6 +364,19 @@ if (!app.requestSingleInstanceLock()) {
       appendLine('engine/idle.log', `tray error: ${e.message}`);
     }
   }
+  /** Linux: is a StatusNotifier host (what shows tray icons) on the session bus? true/false/null. */
+  function statusNotifierHost() {
+    return new Promise((resolve) => {
+      require('child_process').execFile('dbus-send', ['--session', '--print-reply', '--dest=org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus.NameHasOwner', 'string:org.kde.StatusNotifierWatcher'],
+        { timeout: 3000 }, (err, out) => resolve(err ? null : platform.parseNameHasOwner(out)));
+    });
+  }
+  async function checkTray() {
+    if (!IS_LINUX) { trayMissing = !tray; return; }
+    const watcher = await statusNotifierHost();
+    trayMissing = platform.trayMissing({ created: !!tray, watcher, desktop: process.env.XDG_CURRENT_DESKTOP });
+    if (trayMissing) appendLine('engine/idle.log', `no tray on this desktop (${process.env.XDG_CURRENT_DESKTOP || 'unknown'}): keeping the window open`);
+  }
 
   // ---------- app menu ----------
   function installMenu() {
@@ -362,6 +400,12 @@ if (!app.requestSingleInstanceLock()) {
     // The portable build runs from a temporary unpack folder; point the login item at the .exe itself.
     // macOS: a login item opened hidden (no arguments there). The setting keeps its old key name.
     const portable = process.env.PORTABLE_EXECUTABLE_FILE;
+    // Linux: an XDG autostart entry (setLoginItemSettings does nothing there), pointing at the
+    // AppImage file when running from one.
+    if (IS_LINUX) {
+      try { platform.autostart(s.startWithWindows, { exec: process.env.APPIMAGE || process.execPath }); } catch (e) { appendLine('engine/idle.log', `autostart error: ${e.message}`); }
+      return;
+    }
     app.setLoginItemSettings(platform.loginItem(s.startWithWindows, { portable }));
   }
 
@@ -442,7 +486,7 @@ if (!app.requestSingleInstanceLock()) {
       return { ...sv, count: sv.flaggedDomains.length };
     });
 
-    handle('settings:get', () => ({ ...settingsStore.get(), dataFolder: dataRoot(), isPackaged: app.isPackaged, platform: process.platform, labels: platform.labels() }));
+    handle('settings:get', () => ({ ...settingsStore.get(), dataFolder: dataRoot(), isPackaged: app.isPackaged, platform: process.platform, labels: platform.labels(), trayMissing, idle: idleStatus() }));
     handle('settings:set', (patch) => {
       const before = settingsStore.get();
       const s = settingsStore.set(patch || {});
@@ -536,10 +580,11 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     registerIpc();
     installMenu();
     createTray();
+    await checkTray();
     scheduler.start();
     applyLoginItem();
     updates.start(() => pushState());
@@ -547,7 +592,7 @@ if (!app.requestSingleInstanceLock()) {
     linked.start({ isBusy: () => (activity ? activity.kind : null), eligible: () => eligibleNow(), run: (p) => runLinked(p.id), getIdleSeconds: () => powerMonitor.getSystemIdleTime() });
     let atLogin = false;
     if (IS_MAC) { try { atLogin = !!app.getLoginItemSettings().wasOpenedAtLogin; } catch { /* unknown */ } }
-    if (!platform.startHidden(process.argv, atLogin)) showWindow(firstRun ? 'settings.html?welcome=1' : 'index.html');
+    if (trayMissing || !platform.startHidden(process.argv, atLogin)) showWindow(firstRun ? 'settings.html?welcome=1' : 'index.html');
     else dockHide();
   });
 

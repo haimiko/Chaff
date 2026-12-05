@@ -2,8 +2,9 @@
   "name": "chaff",
   "productName": "Chaff",
   "version": "0.1.0",
-  "description": "Chaff: browsing-noise generator for Windows and macOS",
+  "description": "Chaff: browsing-noise generator for Windows, macOS and Linux",
   "author": "Chaff contributors",
+  "homepage": "https://github.com/haimiko/Chaff",
   "private": true,
   "main": "src/main.js",
   "scripts": {
@@ -16,7 +17,8 @@
     "validate:live": "node validation/level2.js",
     "validate:l3-dry": "node scripts/level3-dry-run.js",
     "dist": "electron-builder --win nsis portable --x64 --publish never",
-    "dist:mac": "electron-builder --mac dmg zip --x64 --arm64 --publish never"
+    "dist:mac": "electron-builder --mac dmg zip --x64 --arm64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
@@ -44,6 +46,7 @@
     "asarUnpack": [
       "node_modules/playwright-core/**"
     ],
+    "afterPack": "scripts/adhoc-sign.js",
     "win": {
       "icon": "assets/icon.png",
       "target": [
@@ -99,10 +102,37 @@
     "dmg": {
       "artifactName": "Chaff-${version}-mac-${arch}.${ext}"
     },
+    "linux": {
+      "icon": "assets/icon.png",
+      "category": "Utility",
+      "executableName": "chaff",
+      "synopsis": "Browsing-noise generator",
+      "description": "Runs made-up personas through your installed Chrome, Edge or Chromium so trackers profile interests that are not yours.",
+      "maintainer": "Chaff contributors <noreply@users.noreply.github.com>",
+      "vendor": "Chaff contributors",
+      "artifactName": "Chaff-${version}-linux-${arch}.${ext}",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "deb": {
+      "artifactName": "chaff_${version}_${arch}.${ext}"
+    },
     "publish": {
       "provider": "github",
-      "owner": "fexare",
-      "repo": "myOpenFrankOS"
+      "owner": "haimiko",
+      "repo": "Chaff"
     }
   },
   "license": "MIT"

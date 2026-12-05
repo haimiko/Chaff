@@ -64,7 +64,7 @@ test('every page has a strict CSP and loads only local scripts and styles', () =
 test('package metadata: generic author, GitHub release feed, no local repository paths', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.author, 'Chaff contributors');
-  assert.deepEqual(pkg.build.publish, { provider: 'github', owner: 'fexare', repo: 'myOpenFrankOS' });
+  assert.deepEqual(pkg.build.publish, { provider: 'github', owner: 'haimiko', repo: 'Chaff' });
   assert.ok(!pkg.repository || /^https:\/\/github\.com\//.test(pkg.repository.url || pkg.repository));
   assert.match(pkg.scripts.dist, /--publish never/);
   assert.ok(!/sourcemap/i.test(JSON.stringify(pkg.build)));

@@ -89,9 +89,21 @@ async function renderTop(opts = {}) {
   );
   if (lastRankTitle && lastRankTitle !== r.title) rankTitle.classList.add('rank-pop');
   lastRankTitle = r.title;
+  renderSystemNotice(st, bar);
   return st;
 }
 document.addEventListener('click', () => { const m = $('#menu'); if (m) m.classList.remove('open'); });
+
+/* Linux notices under the top bar: no tray icon on this desktop; idle time not visible (Wayland). */
+function renderSystemNotice(st, bar) {
+  const old = $('#sysnotice');
+  if (old) old.remove();
+  const lines = [];
+  if (st.trayMissing) lines.push('Your desktop shows no tray icons, so Chaff keeps this window open: closing it minimizes it, and Quit is in the Chaff menu (press Alt to show the menu bar). On GNOME, the AppIndicator extension adds tray icons.');
+  if (st.idle && st.idle.blind) lines.push('Background mode can\'t see idle time in this Wayland session, so it won\'t start sessions while you are away. Use "Run a session now", or log in with an X11 session.');
+  if (!lines.length) return;
+  bar.after(h('div', { id: 'sysnotice', class: 'wrap2' }, ...lines.map((l) => h('p', { class: 'warn' }, l))));
+}
 
 async function renderFooter() {
   const st = await window.chaff.app.state();

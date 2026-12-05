@@ -1,8 +1,8 @@
-# Chaff for Windows and macOS
+# Chaff for Windows, macOS and Linux
 
 Chaff buries your real browsing in noise. It runs 26 made-up personas (a beekeeper, an opera buff, a model
 rocketeer...) through the installed Microsoft Edge or Google Chrome (Edge first on Windows, Chrome first on
-macOS), each in its own browser profile, so the trackers and data brokers profiling your connection collect
+macOS and Linux), each in its own browser profile, so the trackers and data brokers profiling your connection collect
 interests that are not yours. It can also scan shop pages with a persona's aged profile next to a fresh, empty
 one, to see which trackers react and whether prices differ.
 
@@ -12,9 +12,11 @@ It does not disguise the browser (no spoofed user agent, device or referrer).
 
 ## Requirements
 
-- Windows 10 or 11, x64; or macOS 12 or later (Apple silicon or Intel).
+- Windows 10 or 11, x64; macOS 13 or later (Apple silicon or Intel); or 64-bit Linux (x64) with a desktop
+  session (X11 or Wayland).
 - Microsoft Edge (preinstalled on Windows) or Google Chrome. No browser download is needed. On macOS Chrome is
-  used first, then Edge.
+  used first, then Edge. On Linux Chrome, then Edge, then Chromium from the PATH (`chromium` or
+  `chromium-browser`); with none of them Chaff says to install Chrome or Chromium.
 - To build from source: Node.js 20+.
 
 ## Run from source
@@ -26,9 +28,17 @@ npm start
 
 If `npm start` says Electron failed to install, run `node node_modules/electron/install.js` once.
 
-Chaff lives in the notification area (Windows) or the menu bar (macOS): closing the window keeps it running;
-quit from the tray icon's menu. Left-click the tray icon to open the window (on macOS the menu opens; choose
-"Open Chaff"). On macOS the Dock icon is shown only while the window is open. Only one copy runs at a time.
+Chaff lives in the notification area (Windows), the menu bar (macOS) or the system tray (Linux): closing the
+window keeps it running; quit from the tray icon's menu. Left-click the tray icon to open the window (on macOS the
+menu opens; choose "Open Chaff"). On macOS the Dock icon is shown only while the window is open. Only one copy
+runs at a time.
+
+On Linux the tray icon needs a desktop that shows tray icons (KDE, Cinnamon, XFCE, Ubuntu's GNOME with its
+AppIndicator extension, ...). On stock GNOME without that extension Chaff notices there is no tray, keeps its
+window open (closing it minimizes it) and says so at the top of every page. "Start Chaff when I log in" writes
+`~/.config/autostart/chaff.desktop` (it points at the AppImage when run from one). Background mode watches the
+system idle time, which works on X11; on Wayland it may always read 0, and when it does for ten minutes in a row
+Chaff says background mode can't see idle time there (use "Run a session now").
 
 ## Personas
 
@@ -55,7 +65,8 @@ yourself. Rules, all enforced in code (`src/linked/`):
 - Signing in: Chaff opens Edge with only `--user-data-dir` pointing at `%APPDATA%\Chaff\linked\profile` (no
   automation, no DevTools port) and waits until you close it. On macOS it starts a new Chrome instance the same way
   (`open -n -W -a "Google Chrome" --args --user-data-dir=...`), with the profile under
-  `~/Library/Application Support/Chaff/linked/profile`. It refuses if that profile is already open.
+  `~/Library/Application Support/Chaff/linked/profile`. On Linux it runs the Chrome, Edge or Chromium binary with
+  only `--user-data-dir` (`~/.config/Chaff/linked/profile`). It refuses if that profile is already open.
 - Linked sessions: every request passes a network guard that blocks non-GET navigations, ad-click URLs, account,
   settings, payment, cart, messaging and posting pages, and provider pages outside a per-provider allow-list
   (YouTube watch pages, Amazon product pages). Chaff never types, fills or submits forms, or clicks buttons; it
@@ -82,6 +93,7 @@ npm run smoke -- sourdough-baker
   fixture tests (need Edge or Chrome, no internet; no real account is ever signed in).
 - `npm run test:app`: starts the Electron app on a throwaway data folder, loads every window (no console errors
   allowed), checks the tray icon and calls every IPC channel. `-- --exe dist\win-unpacked\Chaff.exe` checks a build.
+  In a Linux container add `-- --no-sandbox` (run it under `xvfb-run`); the app itself never disables the sandbox.
 - `npm run test:live`: a real persona session and a search arrival against live sites (a few minutes).
 - `npm run smoke`: one real persona session headless in `%TEMP%\chaff-smoke`; `--headed` to watch, `--scan` to
   follow it with an aged-vs-fresh scan.
@@ -133,16 +145,34 @@ Writes `dist/Chaff-<version>-mac-arm64.dmg` and `-mac-x64.dmg` plus `.zip` copie
 
 ### Opening an unsigned Mac app (Gatekeeper)
 
-The Mac build is not signed or notarized with an Apple developer ID, so macOS will not open it with a double
+The Mac build is not signed or notarized with an Apple developer ID (`scripts/adhoc-sign.js` only gives it an
+ad-hoc signature, without any certificate, because Apple silicon will not run an app whose signature is
+broken), so macOS will not open it with a double
 click the first time ("cannot be opened because the developer cannot be verified"). Drag Chaff to Applications,
 then right-click (or Control-click) it, choose **Open**, and click **Open** again in the dialog. macOS remembers
 the choice. On recent macOS versions the dialog may only offer "Done": open System Settings > Privacy & Security,
 scroll to the message about Chaff and click **Open Anyway**. An unsigned Mac app cannot update itself: when an
 update is found Chaff opens the releases page instead.
 
+## Build the Linux app
+
+On Linux x64 (Node.js 20+):
+
+```sh
+npm ci
+npm test
+npm run dist:linux
+```
+
+Writes `dist/Chaff-<version>-linux-x86_64.AppImage` and `dist/chaff_<version>_amd64.deb`. The AppImage runs
+without installing (`chmod +x`, then run it); the .deb installs Chaff as `chaff` with a menu entry
+(`sudo apt install ./chaff_<version>_amd64.deb`). Neither is signed. The AppImage can update itself (Chaff's
+"Download and install" offer); a .deb install is left to the package manager, so Chaff opens the releases page.
+
 ## Where things are kept
 
-Everything is in `%APPDATA%\Chaff` on Windows and `~/Library/Application Support/Chaff` on macOS (same layout;
+Everything is in `%APPDATA%\Chaff` on Windows, `~/Library/Application Support/Chaff` on macOS and `~/.config/Chaff`
+on Linux (same layout;
 the table uses Windows separators):
 
 | Path | What |
@@ -168,7 +198,7 @@ the table uses Windows separators):
   signed in, as described above.
 - Scans: shop and travel pages, with a persona's aged profile and with an empty profile.
 - Validation probe, only if you turn it on: retailer and news/recipe pages, as described above.
-- Update check against GitHub releases (fexare/myOpenFrankOS): off by default; when on, Chaff only tells you
+- Update check against GitHub releases (haimiko/Chaff): off by default; when on, Chaff only tells you
   about a new version and downloads and installs it when you click.
 - "Report an issue" opens the project's GitHub issues page in your browser.
 
@@ -184,5 +214,6 @@ No telemetry, no accounts, no developer server, no IP lookup.
 - `src/harness/`: scans (aged vs fresh profile), price extraction, price/tracker analysis.
 - `src/validation/`: level 3 probe, ad reading, probe and seed lists.
 - `src/core/`: data paths, JSON store, settings, stats/points/ranks, updates, and `platform.js` (everything that
-  differs between Windows and macOS: browser order and paths, profile lock, login item, tray images, wording).
+  differs between Windows, macOS and Linux: browser order and paths, profile lock, login item and autostart, tray
+  images and tray detection, idle detection, wording).
 - `src/ui/`: the pages (plain HTML/CSS/JS, system fonts, strict CSP).

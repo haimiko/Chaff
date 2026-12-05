@@ -46,6 +46,7 @@ async function render() {
   main.append(h('section', { class: 'card' },
     h('h2', {}, 'Background mode'),
     h('p', {}, 'When you have been away from the computer for 2 minutes, Chaff waits a random 5 to 40 minutes and runs one persona, picked from the unlocked ones you have switched on. Sessions keep coming while you are away, up to the daily number below. You can stop a running session from the home screen or the tray. Off by default.'),
+    s.idle && s.idle.wayland ? h('div', { class: 'tip' }, 'This is a Wayland session: Chaff may not be able to tell when you are away, so background sessions may never start. You will see a notice if that happens; an X11 session does not have this limit.') : null,
     check('Run personas automatically while I am away', null, bg.enabled, (v) => save({ background: { enabled: v } }, bgStatus)),
     h('div', { class: 'field' }, h('span', {}, 'Sessions per day'), seg('rpd', [[2, '2×'], [5, '5×'], [10, '10×'], [98, '98×']], bg.runsPerDay, (v) => save({ background: { runsPerDay: v } }, bgStatus), !bg.enabled)),
     check('Only between certain hours', 'Background sessions start only inside this window.', bg.activeHours.enabled, (v) => save({ background: { activeHours: { enabled: v } } }, bgStatus), !bg.enabled),
@@ -102,7 +103,7 @@ async function render() {
 
   const winStatus = h('div', { class: 'status' });
   main.append(h('section', { class: 'card', style: 'margin-top:20px' },
-    h('h2', {}, isMac ? 'Mac' : 'Windows'),
+    h('h2', {}, L.section || (isMac ? 'Mac' : 'Windows')),
     check(L.startAtLogin, s.isPackaged ? L.startAtLoginNote : 'Takes effect in the installed app (not when run with npm start).', s.startWithWindows, (v) => save({ startWithWindows: v }, winStatus)),
     h('p', {}, `Closing the window keeps Chaff running in ${L.trayPlace}. Quit it from the ${isMac ? 'menu bar icon' : 'tray icon'}'s menu.`), winStatus));
 

@@ -47,7 +47,9 @@ const ARGS = {
   const exe = exeArg || require('electron'); // eslint-disable-line global-require
   const app = await electron.launch({
     executablePath: exe,
-    args: exeArg ? [] : [ROOT],
+    // --no-sandbox only with --no-sandbox here: a Linux container cannot give Electron its sandbox
+    // (no setuid helper, no user namespaces). The app itself never turns the sandbox off.
+    args: [...(argv.includes('--no-sandbox') ? ['--no-sandbox'] : []), ...(exeArg ? [] : [ROOT])],
     env: { ...process.env, CHAFF_DATA_DIR: data },
     timeout: 60000,
   });

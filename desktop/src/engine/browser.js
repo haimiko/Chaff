@@ -15,7 +15,7 @@ function isLinkedDir(dir) {
   return a === b || a.startsWith(b + path.sep);
 }
 
-/** Edge first on Windows, Chrome first on macOS, unless the setting names one. */
+/** Edge first on Windows, Chrome first on macOS and Linux, unless the setting names one. */
 function channelOrder(pref, os = process.platform) { return platform.channelOrder(pref, os); }
 
 const NOT_INSTALLED = /Executable doesn't exist|is not found|not installed|Chromium distribution|ENOENT/i;
@@ -51,9 +51,12 @@ async function launchPersistent(userDataDir, opts = {}) {
   if (headless) launchOpts.viewport = { width: w, height: h };
   else { launchOpts.viewport = null; args.push(`--window-size=${w},${h + 90}`); }
   let last;
-  for (const channel of channelOrder(opts.browser)) {
+  // Installed channels in the setting's order; on Linux then Chromium from the PATH, by its path.
+  for (const target of platform.launchTargets(opts.browser)) {
+    const { channel } = target;
+    const how = target.executablePath ? { executablePath: target.executablePath } : { channel };
     try {
-      const ctx = await chromium.launchPersistentContext(userDataDir, { ...launchOpts, channel });
+      const ctx = await chromium.launchPersistentContext(userDataDir, { ...launchOpts, ...how });
       ctx.chaffChannel = channel;
       ctx.chaffDir = userDataDir;
       if (typeof opts.onClosed === 'function') ctx.chaffOnClosed = opts.onClosed; // validation diagnostics
@@ -63,7 +66,7 @@ async function launchPersistent(userDataDir, opts = {}) {
       if (!NOT_INSTALLED.test(e.message || '')) throw e;
     }
   }
-  throw new Error(`Could not start Microsoft Edge or Google Chrome: install one of them. (${String(last && last.message).split('\n')[0]})`);
+  throw new Error(`${platform.noBrowserMessage()} (${String(last && last.message).split('\n')[0]})`);
 }
 
 /** Runs a PowerShell snippet; the fragment is passed via an env var, never interpolated. */
@@ -78,7 +81,7 @@ function psWithEnv(script, env) {
 /** Runs `ps` (macOS and Linux) and returns its output, or '' on error. */
 function psList() {
   return new Promise((resolve) => {
-    execFile('ps', ['-axww', '-o', 'pid=,command='], { timeout: 30000, maxBuffer: 16 * 1024 * 1024 },
+    execFile('ps', platform.psArgs(), { timeout: 30000, maxBuffer: 16 * 1024 * 1024 },
       (err, stdout) => resolve(err ? '' : String(stdout)));
   });
 }

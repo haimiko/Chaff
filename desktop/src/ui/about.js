@@ -20,6 +20,6 @@ main.classList.add('narrow');
         h('li', {}, h('b', {}, 'Catch price tricks. '), 'Point the scanner at shops you suspect; each one caught earns 250 points.'),
         h('li', {}, h('b', {}, 'Unlock the cast. '), 'Points unlock personas you can run yourself, up to 10 sessions a day, and at 10,000 points the Scatter, which shuffles every persona into one long run.'),
         h('li', {}, h('b', {}, 'Let the scans steer the noise. '), 'Analysis finds trackers that follow only aged profiles; personas whose sites load those same trackers are then picked more often.'))),
-    h('section', { class: 'card', style: 'margin-top:16px' }, h('h2', {}, 'Free and local'), h('p', {}, 'Chaff has no account, no server and no telemetry. Found a problem? ', h('a', { href: 'https://github.com/fexare/myOpenFrankOS/issues', target: '_blank', rel: 'noopener' }, 'Report an issue'), '.')));
+    h('section', { class: 'card', style: 'margin-top:16px' }, h('h2', {}, 'Free and local'), h('p', {}, 'Chaff has no account, no server and no telemetry. Found a problem? ', h('a', { href: 'https://github.com/haimiko/Chaff/issues', target: '_blank', rel: 'noopener' }, 'Report an issue'), '.')));
   await renderFooter();
 })();

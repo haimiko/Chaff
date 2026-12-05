@@ -68,7 +68,10 @@ async function openWindow(url, { browser = 'auto' } = {}) {
   const dir = profileDir();
   if (await inUse(dir)) return { ok: false, error: 'The linked browser profile is already open. Close that window first.' };
   const found = browserCandidate(browser);
-  if (!found) return { ok: false, error: process.platform === 'darwin' ? 'Google Chrome or Microsoft Edge is needed.' : 'Microsoft Edge or Google Chrome is needed.' };
+  if (!found) {
+    const need = { darwin: 'Google Chrome or Microsoft Edge is needed.', linux: 'Install Google Chrome or Chromium (Microsoft Edge works too).' };
+    return { ok: false, error: need[process.platform] || 'Microsoft Edge or Google Chrome is needed.' };
+  }
   const { cmd, args } = platform.windowCommand(found, dir, url);
   const child = spawn(cmd, args, { detached: false, stdio: 'ignore', windowsHide: false });
   const closed = new Promise((resolve) => {
