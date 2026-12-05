@@ -1,4 +1,4 @@
-# Chaff (myOpenFrankOS)
+# Chaff
 
 Chaff is a source-available browsing-noise generator. Ad trackers and data brokers build a profile of
 you from the sites your network visits. Chaff runs a separate, app-owned browser that browses as a
@@ -14,7 +14,8 @@ FrankOS and is not affiliated with it.
 |----------|------------|-------------|
 | Windows  | `desktop/` | in progress |
 | Android  | `android/` | in progress |
-| macOS    | `desktop/` | planned (same Electron app, built on a Mac) |
+| macOS    | `desktop/` | in progress (same Electron app, built on a Mac) |
+| Linux    | `desktop/` | planned (same Electron app: AppImage and .deb) |
 | iOS      | `ios/`     | planned     |
 
 ## Features
@@ -57,6 +58,6 @@ Chaff Source-Available License 1.0 (see `LICENSE`). In short:
 - You may use, copy and modify Chaff for free, for non-commercial purposes.
 - If you redistribute it, modified or not, you must share the complete source under the same license.
 - You may not sell it or use it commercially without written permission from the repository owner.
-  Contact them through https://github.com/fexare/myOpenFrankOS.
+  Contact them through https://github.com/haimiko/Chaff.
 
 This is a source-available license, not an OSI-approved open-source license.
