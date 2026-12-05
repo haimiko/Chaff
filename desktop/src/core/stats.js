@@ -2,6 +2,7 @@
 // Every counter the app keeps, plus points, ranks, unlocks and daily budgets derived from them.
 const { readJson, writeJson, updateJson } = require('./store');
 const { dayKey, streak, addDate } = require('./dates');
+const reach = require('../engine/reach');
 
 const F_PERSONA = 'engine/persona-stats.json';
 const F_MANUAL = 'engine/session-count.json';
@@ -27,11 +28,12 @@ const PERSONA_DEFAULTS = {
   pagesVisitedAllTime: 0, sessionsAllTime: 0, trackersFedAllTime: 0,
   activatedPersonas: [], activityDates: [], personaRunCounts: {}, personaPages: {}, personaTrackers: {},
   trackerDomainsFed: {}, today: { day: '', pages: 0, sessions: 0, trackers: 0 },
+  reach: { tried: 0, connected: 0, blocked: 0, other: 0 }, personaReach: {},
 };
 
 function rollToday(s) {
   const k = dayKey();
-  if (!s.today || s.today.day !== k) s.today = { day: k, pages: 0, sessions: 0, trackers: 0 };
+  if (!s.today || s.today.day !== k) s.today = { day: k, pages: 0, sessions: 0, trackers: 0, reach: { tried: 0, connected: 0, blocked: 0, other: 0 } };
   return s;
 }
 
@@ -59,6 +61,25 @@ function recordPersonaTrackers(name, domains) {
     s.today.trackers += domains.length;
     s.personaTrackers[name] = (s.personaTrackers[name] || 0) + domains.length;
     for (const d of domains) s.trackerDomainsFed[d] = (s.trackerDomainsFed[d] || 0) + 1;
+  });
+}
+
+/**
+ * Tracker reach of one visit: tracker requests tried, answered (connected), stopped by the
+ * network (blocked) and cut off otherwise. Kept overall, for today and per persona.
+ */
+function recordReach(name, counts) {
+  if (!counts || !counts.tried) return;
+  const sum = (a) => {
+    const x = a || {};
+    return { tried: (x.tried || 0) + (counts.tried || 0), connected: (x.connected || 0) + (counts.connected || 0), blocked: (x.blocked || 0) + (counts.blocked || 0), other: (x.other || 0) + (counts.other || 0) };
+  };
+  updateJson(F_PERSONA, PERSONA_DEFAULTS, (s) => {
+    rollToday(s);
+    s.reach = sum(s.reach);
+    s.today.reach = sum(s.today.reach);
+    s.personaReach = s.personaReach || {};
+    s.personaReach[name] = sum(s.personaReach[name]);
   });
 }
 
@@ -156,6 +177,7 @@ function summary() {
   const topTrackers = Object.entries(p.trackerDomainsFed).sort((a, c) => c[1] - a[1]).slice(0, 15).map(([domain, count]) => ({ domain, count }));
   return {
     persona: { ...p, streak: streak(p.activityDates), topTrackers },
+    reach: { overall: reach.summary(p.reach), today: reach.summary(p.today.reach), message: reach.message(p.reach) },
     baseline: { ...b, streak: streak(b.activityDates) },
     trackersSeenAllTime: trackerStats().trackersSeenAllTime,
     flaggedCount: surveillance().flaggedDomains.length,
@@ -170,7 +192,7 @@ function resetAll() {
 }
 
 module.exports = {
-  personaStats, recordPersonaPages, recordPersonaTrackers, recordPersonaRun,
+  personaStats, recordPersonaPages, recordPersonaTrackers, recordReach, recordPersonaRun,
   manualStatus, chargeManual, backgroundCountToday, chargeBackground,
   baselineStats, recordSiteScanned, recordScanRun, trackerStats, addTrackersSeen, surveillance, flagDomain,
   points, rankFor, unlockStatus, logActivity, activity, summary, resetAll,

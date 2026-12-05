@@ -14,6 +14,7 @@ const detect = require('./detect');
 const state = require('./state');
 const profile = require('./profile');
 const guard = require('./guard');
+const reach = require('../engine/reach');
 
 const SITES_PER_SESSION = 4;
 const VIDEOS_PER_SESSION = 2;
@@ -68,7 +69,7 @@ async function runLinkedSession(persona, { settings, log = () => {}, onProgress 
   const active = pre.active;
   const triggers = [];
   const stop = { get requested() { return cancel.requested || triggers.length > 0; } };
-  const perProvider = Object.fromEntries(active.map((id) => [id, { trackerRequests: 0, providerPages: 0 }]));
+  const perProvider = Object.fromEntries(active.map((id) => [id, { trackerRequests: 0, trackerBlocked: 0, providerPages: 0 }]));
   let blocked = 0;
   state.noteSession();
   log(`Linked session as ${persona.name} (${active.join(', ')})`);
@@ -84,10 +85,12 @@ async function runLinkedSession(persona, { settings, log = () => {}, onProgress 
   const videos = new Set();
   const products = new Set();
   try {
-    ctx.on('request', (req) => {
-      const hit = classify(req.url());
-      const p = hit && rules.providerOfCompany(hit.company);
-      if (p && perProvider[p.id]) perProvider[p.id].trackerRequests++;
+    // A provider's tracker counts only when it answered; requests the network stopped are counted apart.
+    const providerOf = (url) => { const hit = classify(url); const p = hit && rules.providerOfCompany(hit.company); return p && perProvider[p.id] ? perProvider[p.id] : null; };
+    ctx.on('response', (res) => { const pp = providerOf(res.url()); if (pp) pp.trackerRequests++; });
+    ctx.on('requestfailed', (req) => {
+      const pp = providerOf(req.url());
+      if (pp && reach.outcomeOf(req.failure() && req.failure().errorText) === 'blocked') pp.trackerBlocked++;
     });
     // 1. Signed in? (cookie presence only)
     const before = Object.fromEntries(active.map((id) => [id, { signedIn: false }]));
@@ -183,7 +186,7 @@ async function runLinkedSession(persona, { settings, log = () => {}, onProgress 
     for (const id of active) {
       state.logActivity(id, {
         persona: persona.name, pages: out.pagesLoaded, sites: out.sites, providerPages: (perProvider[id] || {}).providerPages || 0,
-        trackerRequests: (perProvider[id] || {}).trackerRequests || 0, blockedRequests: blocked,
+        trackerRequests: (perProvider[id] || {}).trackerRequests || 0, trackerBlockedByNetwork: (perProvider[id] || {}).trackerBlocked || 0, blockedRequests: blocked,
         result: out.paused.includes(id) ? `paused: ${(triggers.find((t) => t.provider === id) || { reason: 'not signed in' }).reason}` : (cancel.requested ? 'stopped' : 'ok'),
       });
     }

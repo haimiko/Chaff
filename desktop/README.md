@@ -35,6 +35,14 @@ visited, trackers fed, scans and flagged prices). Each persona can be switched o
 Three personas cover sensitive subjects (gut health, expecting a baby, day trading): they are labelled
 "sensitive" and stay off until you switch them on.
 
+## Tracker reach
+
+A tracker is credited (stats, points, per-persona observations, top trackers, scans) only when its request
+got an answer. Requests the network stops (a DNS filter answering 0.0.0.0, a refused or timed-out
+connection, a blocker) are counted as blocked and earn nothing. Progress and Validation show how many tracker
+requests were reached vs blocked, overall and today, and say plainly when the network blocks most of them;
+each activity entry carries the session's numbers. Code: `src/engine/reach.js`.
+
 ## Linked accounts (optional, off by default)
 
 The Linked accounts page (menu) lets you link real accounts (Google first; Microsoft, TikTok, LinkedIn, Pinterest
@@ -84,9 +92,10 @@ Does the noise reach the trackers? Four levels (see `VALIDATION.md` at the repos
    while the browser writes Chromium's own network log (`--log-net-log`, default capture mode, which leaves out
    cookies and credentials; deleted after reading). Checks that unique tracker domains agree within 10%, that
    third-party tracker ID cookies persist into the next run with the same values, and that ID-sync calls happen.
-   Writes `validation/level2-windows-<date>.json` (cookie values hashed). On a network that filters ad-tech hosts
-   (a DNS ad blocker answers 0.0.0.0), sync requests never reach the trackers; the report then marks the sync
-   check inconclusive and gives the blocked counts.
+   Writes `validation/level2-windows-<date>.json` (cookie values hashed), with tracker reach and first-party
+   tracker ID cookies. Both counters compare trackers that were actually reached. On a network that filters
+   ad-tech hosts (a DNS ad blocker answers 0.0.0.0), when at least half of the tracker requests are stopped,
+   a failing cookie or sync check is reported as inconclusive with the blocked counts (exit code 3).
 3. Retargeting probe (in the app, Validation screen; off by default): personas view retailer pages once a day;
    twice a day the noise profiles and a fresh control profile load the same news and recipe pages, and the ads
    shown are read (never clicked; click URLs are never fetched). After 3-7 days a two-proportion test gives the

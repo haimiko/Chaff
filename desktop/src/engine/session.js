@@ -5,7 +5,8 @@ const { dataDir } = require('../core/paths');
 const stats = require('../core/stats');
 const roster = require('./roster');
 const priority = require('./priority');
-const { classifyAll, classify, siteOf } = require('./trackers');
+const { classify, siteOf } = require('./trackers');
+const reach = require('./reach');
 const { launchPersistent, closeContext } = require('./browser');
 const search = require('./search');
 
@@ -136,10 +137,9 @@ async function followLink(page, link) {
 }
 
 
-/** Wires popup/dialog handling and a request bucket onto a context. */
+/** Wires popup/dialog handling and a tracker-reach recorder onto a context. */
 function prepareContext(ctx) {
-  const state = { bucket: [] };
-  ctx.on('request', (req) => { state.bucket.push(req.url()); });
+  const state = { reach: reach.recorder(ctx) };
   ctx.on('page', (p) => {
     p.on('dialog', (d) => d.dismiss().catch(() => {}));
     // Popups / new tabs opened by a site are closed straight away.
@@ -163,15 +163,23 @@ async function visit(ctx, state, persona, url, { log, cancel, settings, linkFilt
   const page = await mainPage(ctx);
   let pagesLoaded = 0;
   let fed = [];
+  let counts = reach.add(null, null);
+  let blockedDomains = new Set();
+  const take = () => {
+    const t = state.reach.take();
+    counts = reach.add(counts, t);
+    for (const d of t.blockedDomains) blockedDomains.add(d);
+    return t.fed;
+  };
   try {
-    state.bucket = [];
+    state.reach.reset();
     let arrived = false;
     if (settings.arriveViaSearch && Math.random() < search.SEARCH_ARRIVAL_RATE) {
       arrived = await search.arriveViaSearch(page, url, { log, settings, state });
       if (arrived && !sameDoc(page.url(), url)) {
         // Reached the site through the search result; carry on to the page we meant to visit.
         await dwell(page, cancel, 2, 5);
-        state.bucket = [];
+        state.reach.reset();
         await goto(page, url);
       }
     }
@@ -179,7 +187,8 @@ async function visit(ctx, state, persona, url, { log, cancel, settings, linkFilt
     pagesLoaded++;
     await dwell(page, cancel);
     if (onPage) await Promise.resolve(onPage(page)).catch(() => {});
-    const landing = classifyAll(state.bucket).map((t) => t.domain);
+    // Only trackers that answered are credited; requests the network stopped are counted as blocked.
+    const landing = take();
     roster.recordObservation(persona.id, url, landing);
     fed = fed.concat(landing);
     for (let hop = 0; hop < 2 && !(cancel && cancel.requested); hop++) {
@@ -191,7 +200,7 @@ async function visit(ctx, state, persona, url, { log, cancel, settings, linkFilt
       const safe = links.filter((l) => isSafeLink(l.href, l.rel, cur) && (!linkFilter || linkFilter(l.href)));
       if (!safe.length) break;
       const next = pick(safe);
-      state.bucket = [];
+      state.reach.reset();
       try {
         await followLink(page, next);
       } catch (e) {
@@ -201,19 +210,20 @@ async function visit(ctx, state, persona, url, { log, cancel, settings, linkFilt
       pagesLoaded++;
       await dwell(page, cancel);
       if (onPage) await Promise.resolve(onPage(page)).catch(() => {});
-      fed = fed.concat(classifyAll(state.bucket).map((t) => t.domain));
+      fed = fed.concat(take());
     }
     roster.recordSuccess(persona.id, url);
-    log(`  ✓ ${url} (${pagesLoaded} page${pagesLoaded === 1 ? '' : 's'}, ${new Set(landing).size} tracker domain${landing.length === 1 ? '' : 's'})`);
-    return { ok: true, pagesLoaded, trackers: fed };
+    log(`  ✓ ${url} (${pagesLoaded} page${pagesLoaded === 1 ? '' : 's'}, ${new Set(landing).size} tracker domain${new Set(landing).size === 1 ? '' : 's'}${counts.blocked ? `; ${counts.blocked} of ${counts.tried} tracker requests blocked by the network` : ''})`);
+    return { ok: true, pagesLoaded, trackers: fed, reach: { ...counts, blockedDomains: [...blockedDomains] } };
   } catch (e) {
     const msg = String(e.message || e).split('\n')[0].slice(0, 160);
     const { removed, count } = roster.recordFailure(persona.id, url, msg);
     log(`  ✗ ${url}: ${msg}${removed ? ` (failed ${roster.STRIKES} times in a row: removed from ${persona.name})` : ` (strike ${count}/${roster.STRIKES})`}`);
-    return { ok: false, pagesLoaded, trackers: fed, challenge: e instanceof ChallengeError, error: msg };
+    return { ok: false, pagesLoaded, trackers: fed, reach: { ...counts, blockedDomains: [...blockedDomains] }, challenge: e instanceof ChallengeError, error: msg };
   } finally {
     if (pagesLoaded) stats.recordPersonaPages(persona.name, pagesLoaded);
     if (fed.length) stats.recordPersonaTrackers(persona.name, fed);
+    if (counts.tried) stats.recordReach(persona.name, counts);
   }
 }
 
@@ -273,7 +283,7 @@ async function discover(ctx, persona, { log, settings }) {
  */
 async function runPersonaSession(persona, { log = () => {}, onProgress = () => {}, cancel = { requested: false }, settings, gaps = false, launch = {} }) {
   const urls = priority.pickSessionUrls(persona.id);
-  const out = { ok: true, cancelled: false, pagesVisited: 0, pagesLoaded: 0, totalPages: urls.length, trackers: 0, challenges: 0, trackerDomains: [], visited: [] };
+  const out = { ok: true, cancelled: false, pagesVisited: 0, pagesLoaded: 0, totalPages: urls.length, trackers: 0, challenges: 0, trackerDomains: [], visited: [], reach: reach.add(null, null) };
   const domains = new Set();
   if (!urls.length) return { ...out, ok: false, error: `${persona.name} has no sites left. Add one in its card.` };
   log(`${persona.name}: ${urls.length} sites this session`);
@@ -292,6 +302,7 @@ async function runPersonaSession(persona, { log = () => {}, onProgress = () => {
       if (r.challenge) out.challenges++;
       out.pagesLoaded += r.pagesLoaded;
       out.trackers += r.trackers.length;
+      out.reach = reach.add(out.reach, r.reach);
       for (const d of r.trackers) domains.add(d);
       onProgress({ current: i + 1, total: urls.length });
       if (gaps && i < urls.length - 1 && !cancel.requested) {
@@ -324,7 +335,7 @@ async function runScatter({ log = () => {}, onProgress = () => {}, cancel = { re
   log(`Shuffled ${queue.length} pages from ${personas.length} personas into one run.`);
   onProgress({ current: 0, total: queue.length });
   const touched = new Set();
-  const out = { pagesVisited: 0, pagesLoaded: 0, cancelled: false, totalPages: queue.length, personasTouched: [], capReached: false };
+  const out = { pagesVisited: 0, pagesLoaded: 0, cancelled: false, totalPages: queue.length, personasTouched: [], capReached: false, reach: reach.add(null, null) };
   let open = null; // {persona, ctx, state}
   try {
     for (let i = 0; i < queue.length; i++) {
@@ -350,6 +361,7 @@ async function runScatter({ log = () => {}, onProgress = () => {}, cancel = { re
       const r = await visit(open.ctx, open.state, persona, url, { log, cancel, settings });
       if (r.ok) out.pagesVisited++;
       out.pagesLoaded += r.pagesLoaded;
+      out.reach = reach.add(out.reach, r.reach);
       onProgress({ current: i + 1, total: queue.length });
       if (i < queue.length - 1 && !cancel.requested) {
         const s = Math.round(rand(gapRange[0], gapRange[1]));

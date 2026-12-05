@@ -15,10 +15,16 @@
  *   3. a next run (one site of the same persona, same profile), then the cookie store again: the
  *      tracker IDs must still be there with the same values.
  * Checks (VALIDATION.md level 2):
- *   - unique tracker domains, app vs network log, agree within 10% for every session;
+ *   - unique tracker domains that were reached (connected requests), app vs network log, agree
+ *     within 10% for every session;
  *   - tracker ID cookies exist after the run and at least 80% persist with the same value;
  *   - at least one ID-sync call (one classified tracker calling another with an ID, by redirect or
  *     from a frame of the other) is seen.
+ * Also reported: trackerReach (tracker requests tried, reached and stopped by the network, by
+ * error) and firstPartyIds (tracker-set ID cookies on the persona's own sites, hashed). When the
+ * network stops at least half of the tracker requests (a DNS ad filter, a firewall), a failing
+ * cookie or sync check is "inconclusive" rather than failed, and the result says why. Exit code:
+ * 0 pass, 1 fail, 3 inconclusive.
  * Output: validation/level2-windows-<date>.json (counts, domains, cookie names and domains with
  * hashed values; no cookie values, no IP addresses, no machine identifiers).
  * Search arrival and discovery are off during the run, so the app's count and the log cover the
@@ -40,6 +46,7 @@ if (MAIN) process.env.CHAFF_DATA_DIR = DATA;
 const settings = require('../src/core/settings');
 const roster = require('../src/engine/roster');
 const session = require('../src/engine/session');
+const reach = require('../src/engine/reach');
 const trackers = require('../src/engine/trackers');
 const { launchPersistent, closeContext } = require('../src/engine/browser');
 const { dataDir } = require('../src/core/paths');
@@ -105,15 +112,28 @@ async function netLogRequests(file) {
   return out;
 }
 
-// Chromium errors that mean the network (DNS filter, firewall) or an extension stopped a request.
-const NET_BLOCK = new Map([[-105, 'NAME_NOT_RESOLVED'], [-108, 'ADDRESS_INVALID'], [-109, 'ADDRESS_UNREACHABLE'], [-137, 'NAME_RESOLUTION_FAILED'], [-20, 'BLOCKED_BY_CLIENT'], [-22, 'BLOCKED_BY_ADMINISTRATOR']]);
+// Chromium errors that mean the network (DNS filter, firewall) or a blocker stopped a request. The
+// same list as src/engine/reach.js, by error number (the network log has numbers, Playwright names).
+const NET_BLOCK = new Map([
+  [-7, 'TIMED_OUT'], [-20, 'BLOCKED_BY_CLIENT'], [-22, 'BLOCKED_BY_ADMINISTRATOR'], [-100, 'CONNECTION_CLOSED'], [-101, 'CONNECTION_RESET'],
+  [-102, 'CONNECTION_REFUSED'], [-104, 'CONNECTION_FAILED'], [-105, 'NAME_NOT_RESOLVED'], [-106, 'INTERNET_DISCONNECTED'], [-108, 'ADDRESS_INVALID'],
+  [-109, 'ADDRESS_UNREACHABLE'], [-111, 'TUNNEL_CONNECTION_FAILED'], [-118, 'CONNECTION_TIMED_OUT'], [-130, 'PROXY_CONNECTION_FAILED'],
+  [-137, 'NAME_RESOLUTION_FAILED'], [-138, 'NETWORK_ACCESS_DENIED'],
+]);
 
-/** Tracker keys and ID-sync calls from a Chromium network log. */
+/**
+ * Tracker keys, reach and ID-sync calls from a Chromium network log. `domains` holds only the
+ * tracker keys that were reached (a request that ended without an error), like the app's credit;
+ * `triedDomains` every tracker key that was asked for.
+ */
 async function readNetLog(file) {
   const requests = await netLogRequests(file);
   const domains = new Set();
+  const triedDomains = new Set();
   let trackerRequests = 0;
   let trackerRequestsBlocked = 0;
+  let trackerRequestsConnected = 0;
+  const blockedBy = {}; // error name -> tracker requests
   const syncs = new Map(); // "from -> to" tracker key pair -> count
   let syncCalls = 0;
   // Calls to a tracker's ID-sync endpoint (or with an ID parameter) made by the page or another tracker.
@@ -122,10 +142,11 @@ async function readNetLog(file) {
   for (const r of requests) {
     const to = trackers.classify(r.url);
     if (!to) continue;
-    domains.add(to.domain);
+    triedDomains.add(to.domain);
     trackerRequests++;
     const blocked = NET_BLOCK.get(r.netError);
-    if (blocked) trackerRequestsBlocked++;
+    if (blocked) { trackerRequestsBlocked++; blockedBy[blocked] = (blockedBy[blocked] || 0) + 1; }
+    if (!r.netError) { trackerRequestsConnected++; domains.add(to.domain); }
     let u;
     try { u = new URL(r.url); } catch { continue; }
     const idParam = [...u.searchParams.entries()].some(([k, v]) => ID_PARAM.test(k) && v.length >= 6);
@@ -141,31 +162,76 @@ async function readNetLog(file) {
     syncs.set(k, (syncs.get(k) || 0) + 1);
   }
   return {
-    totalRequests: requests.length, trackerRequests, trackerRequestsBlocked, domains,
+    totalRequests: requests.length, trackerRequests, trackerRequestsBlocked, trackerRequestsConnected, blockedBy, domains, triedDomains,
     syncCalls, syncPairs: [...syncs.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([pair, count]) => ({ pair, count })),
     syncAttempts, syncAttemptsBlocked,
   };
 }
 
-/** Persistent third-party tracker cookies with ID-like values, values hashed. */
+// First-party cookies that tracking scripts set on the site itself to hold a visitor ID (analytics
+// and ad tags). They survive DNS filters that stop third-party trackers, so they are reported apart.
+const FIRST_PARTY_ID = /^(_ga|_ga_[A-Z0-9]+|_gid|_gcl_au|_fbp|_uetvid|_uetsid|_pin_unauth|_ttp|_scid|ajs_anonymous_id|_hjSessionUser_\d+|_clck|__qca|_rdt_uuid|_derived_epik|_lc2_fpi|_cc_id|panoramaId|_pubcid|__gads|__gpi|cto_bundle|_parsely_visitor|_chartbeat2|s_ecid|AMCV_.+|kndctr_.+|_shopify_y|_cs_c|_cs_id|IR_gbd|li_fat_id|_tt_enable_cookie|_awl|_sp_id\..+|_pk_id\..+|_vwo_uuid)$/;
+const idLike = (v) => String(v).length >= 8 && !/^(true|false|null|undefined|\d{1,10})$/i.test(v);
+
+/**
+ * Tracker ID cookies with values hashed. The array holds persistent cookies of classified trackers
+ * on other sites (third-party); `.firstParty` holds tracker-set ID cookies on the persona's own sites.
+ */
 async function trackerCookies(personaId, personaSites, headless) {
   const ctx = await launchPersistent(dataDir('profiles', personaId), { headless });
   try {
     const now = Date.now() / 1000;
     const out = [];
+    const firstParty = [];
     for (const c of await ctx.cookies()) {
       const host = c.domain.replace(/^\./, '').toLowerCase();
+      if (!(c.expires > now) || !idLike(c.value)) continue; // session cookies do not persist by design
+      if (personaSites.has(trackers.siteOf(host))) {
+        if (FIRST_PARTY_ID.test(c.name)) firstParty.push({ name: c.name, domain: c.domain, site: trackers.siteOf(host), value: hash(c.value) });
+        continue;
+      }
       const hit = trackers.classifyHost(host);
       if (!hit) continue;
-      if (personaSites.has(trackers.siteOf(host))) continue; // first-party on a visited site
-      if (!(c.expires > now)) continue; // session cookies do not persist by design
-      if (String(c.value).length < 8 || /^(true|false|null|undefined|\d{1,10})$/i.test(c.value)) continue;
       out.push({ name: c.name, domain: c.domain, tracker: hit.domain, category: hit.category, value: hash(c.value), expires: Math.round(c.expires) });
     }
-    return out.sort((a, b) => (a.domain + a.name).localeCompare(b.domain + b.name));
+    const byKey = (a, b) => (a.domain + a.name).localeCompare(b.domain + b.name);
+    out.sort(byKey);
+    out.firstParty = firstParty.sort(byKey);
+    return out;
   } finally {
     await closeContext(ctx);
   }
+}
+
+const share = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 1000 : 0);
+const MOSTLY_BLOCKED = 0.5; // share of tracker contacts stopped by the network that makes cookie/sync checks inconclusive
+const SYNC_MOSTLY_BLOCKED = 0.8; // share of ID-sync requests stopped that does the same for the sync check alone
+
+/**
+ * Overall result from the checks: 'pass', 'fail' or 'inconclusive'. Cookie persistence and sync
+ * calls depend on trackers being reachable: when the network stopped at least half of all tracker
+ * requests (or 80% of the ID-sync requests), a failing cookie or sync check is marked inconclusive
+ * with the reason instead of failed. Tracker agreement compares reached trackers on both sides and
+ * is never excused. Mutates checks (inconclusive, reason).
+ */
+function verdict(checks, capture, { syncAttempts = 0, syncBlocked = {} } = {}) {
+  const tried = capture.connected + capture.blocked;
+  const netShare = share(capture.blocked, tried);
+  const by = (m) => Object.entries(m).map(([k, v]) => `${k} ${v}`).join(', ');
+  const netReason = `the network stopped ${capture.blocked} of ${tried} tracker requests (${Math.round(netShare * 100)}%; ${by(capture.blockedBy || {})}), so trackers could not set or match IDs. Run level 2 on an unfiltered connection to check this.`;
+  const syncStopped = Object.values(syncBlocked).reduce((a, b) => a + b, 0);
+  for (const name of ['cookiePersistence', 'syncCalls']) {
+    const c = checks[name];
+    if (!c || c.pass) continue;
+    if (netShare >= MOSTLY_BLOCKED) { c.inconclusive = true; c.reason = netReason; } else if (name === 'syncCalls' && syncAttempts > 0 && syncStopped / syncAttempts >= SYNC_MOSTLY_BLOCKED) {
+      c.inconclusive = true;
+      c.reason = `${syncStopped} of ${syncAttempts} ID-sync requests were stopped before reaching the tracker (${by(syncBlocked)}): this network or machine filters ad-tech hosts. Run level 2 on an unfiltered connection to check this.`;
+    }
+  }
+  const list = Object.values(checks);
+  if (list.every((c) => c.pass)) return 'pass';
+  if (list.some((c) => !c.pass && !c.inconclusive)) return 'fail';
+  return 'inconclusive';
 }
 
 function agreement(a, b) {
@@ -186,6 +252,8 @@ async function main() {
   let syncAttempts = 0;
   const syncBlocked = {};
   const allPairs = new Map();
+  const capReach = { trackerRequests: 0, connected: 0, blocked: 0, blockedBy: {} };
+  let appReach = null;
   console.log(`level 2: ${personaIds.length} live sessions (${personaIds.join(', ')}), headless=${!headed}`);
   try {
     for (const id of personaIds) {
@@ -210,6 +278,11 @@ async function main() {
       syncAttempts += cap.syncAttempts;
       for (const [k, v] of Object.entries(cap.syncAttemptsBlocked)) syncBlocked[k] = (syncBlocked[k] || 0) + v;
       for (const p of cap.syncPairs) allPairs.set(p.pair, (allPairs.get(p.pair) || 0) + p.count);
+      capReach.trackerRequests += cap.trackerRequests;
+      capReach.connected += cap.trackerRequestsConnected;
+      capReach.blocked += cap.trackerRequestsBlocked;
+      for (const [k, v] of Object.entries(cap.blockedBy)) capReach.blockedBy[k] = (capReach.blockedBy[k] || 0) + v;
+      appReach = reach.add(appReach, res.reach);
       const row = {
         persona: id,
         seconds: Math.round((Date.now() - t0) / 1000),
@@ -217,8 +290,18 @@ async function main() {
         sitesVisited: res.pagesVisited,
         pagesLoaded: res.pagesLoaded,
         challenges: res.challenges,
-        app: { uniqueTrackerDomains: app.size, trackerDomainsFed: res.trackers },
-        capture: { kind: 'Chromium network log (--log-net-log, default capture mode: no cookies or credentials; deleted after reading)', totalRequests: cap.totalRequests, trackerRequests: cap.trackerRequests, trackerRequestsStoppedByNetwork: cap.trackerRequestsBlocked, uniqueTrackerDomains: cap.domains.size },
+        // Both sides count only trackers that were reached (connected requests).
+        app: { uniqueTrackerDomains: app.size, trackerDomainsFed: res.trackers, reach: reach.summary(res.reach) },
+        capture: {
+          kind: 'Chromium network log (--log-net-log, default capture mode: no cookies or credentials; deleted after reading)',
+          totalRequests: cap.totalRequests,
+          trackerRequests: cap.trackerRequests,
+          trackerRequestsConnected: cap.trackerRequestsConnected,
+          trackerRequestsStoppedByNetwork: cap.trackerRequestsBlocked,
+          stoppedBy: cap.blockedBy,
+          uniqueTrackerDomains: cap.domains.size,
+          uniqueTrackerDomainsTried: cap.triedDomains.size,
+        },
         agreement: Math.round(ag * 1000) / 10,
         inBoth: both.length,
         appOnly: [...app].filter((d) => !cap.domains.has(d)).sort(),
@@ -230,7 +313,7 @@ async function main() {
         pass: res.pagesVisited > 0 && ag >= AGREEMENT_MIN,
       };
       sessions.push(row);
-      console.log(`  app ${app.size} unique tracker domains, network log ${cap.domains.size} (agreement ${row.agreement}%), ${cap.syncCalls} sync calls (${cap.syncAttempts} attempts)`);
+      console.log(`  reached tracker domains: app ${app.size}, network log ${cap.domains.size} (agreement ${row.agreement}%); ${cap.trackerRequestsBlocked} of ${cap.trackerRequests} tracker requests stopped by the network; ${cap.syncCalls} sync calls (${cap.syncAttempts} attempts)`);
 
       // Cookies after the run, then a next run on the same profile, then cookies again.
       const sites = new Set(roster.liveUrls(id).map((u) => trackers.siteOf(u)));
@@ -261,6 +344,8 @@ async function main() {
       const changed = before.filter((c) => afterMap.has(key(c)) && afterMap.get(key(c)).value !== c.value);
       const gone = before.filter((c) => !afterMap.has(key(c)));
       const rate = before.length ? kept.length / before.length : 0;
+      const fpAfter = new Map(after.firstParty.map((c) => [key(c), c]));
+      const fpKept = before.firstParty.filter((c) => fpAfter.has(key(c)) && fpAfter.get(key(c)).value === c.value);
       cookieChecks.push({
         persona: id,
         nextRun: { site: nextUrl ? trackers.siteOf(nextUrl) : null, ok: nextOk },
@@ -271,8 +356,13 @@ async function main() {
         missing: gone.map((c) => ({ name: c.name, domain: c.domain })),
         persistRate: Math.round(rate * 1000) / 10,
         cookies: before.map((c) => ({ name: c.name, domain: c.domain, tracker: c.tracker, category: c.category, valueSha256_12: c.value, sameAfterNextRun: kept.includes(c) })),
+        firstPartyIds: {
+          afterRun: before.firstParty.length,
+          keptSameValue: fpKept.length,
+          cookies: before.firstParty.map((c) => ({ name: c.name, site: c.site, valueSha256_12: c.value, sameAfterNextRun: fpKept.includes(c) })),
+        },
       });
-      console.log(`  tracker ID cookies: ${before.length} after the run, ${kept.length} kept with the same value after the next run`);
+      console.log(`  tracker ID cookies: ${before.length} third-party after the run, ${kept.length} kept with the same value after the next run; first-party IDs ${before.firstParty.length}, ${fpKept.length} kept`);
     }
   } finally {
     fs.rmSync(logDir, { recursive: true, force: true, maxRetries: 5 });
@@ -292,13 +382,13 @@ async function main() {
       pass: totalSyncs > 0,
     },
   };
-  // Zero syncs while most sync requests failed at DNS or were refused locally says more about the
-  // network (a DNS ad filter, a firewall) than about Chaff: report it as such, still not a pass.
   const blockedTotal = Object.values(syncBlocked).reduce((a, b) => a + b, 0);
-  if (!totalSyncs && syncAttempts > 0 && blockedTotal / syncAttempts >= 0.8) {
-    checks.syncCalls.inconclusive = true;
-    checks.syncCalls.reason = `${blockedTotal} of ${syncAttempts} ID-sync requests were stopped before reaching the tracker (${Object.entries(syncBlocked).map(([k, v]) => `${k} ${v}`).join(', ')}): this network or machine filters ad-tech hosts. Run level 2 on an unfiltered connection to check this.`;
-  }
+  const trackerReach = {
+    capture: { ...capReach, blockedShare: share(capReach.blocked, capReach.connected + capReach.blocked) },
+    app: reach.summary(appReach),
+    message: reach.message({ tried: capReach.trackerRequests, connected: capReach.connected, blocked: capReach.blocked }),
+  };
+  const result = verdict(checks, trackerReach.capture, { syncAttempts, syncBlocked });
   const report = {
     level: 2,
     platform: 'windows',
@@ -311,8 +401,10 @@ async function main() {
     trackerList: { domains: trackers.totalDomains },
     sessions,
     cookies: cookieChecks,
+    trackerReach,
     checks,
-    pass: Object.values(checks).every((c) => c.pass),
+    result,
+    pass: result === 'pass',
     note: 'Cookie values are sha256-hashed (first 12 hex characters); the network logs were deleted after reading. No IP addresses, cookie values or machine identifiers are stored.',
   };
   const out = path.join(__dirname, `level2-windows-${report.date}.json`);
@@ -322,10 +414,11 @@ async function main() {
   console.log(`cookies: ${idCookies} tracker IDs, ${kept} kept; sync calls: ${totalSyncs} (${syncAttempts} attempts, ${blockedTotal} stopped by the network)`);
   console.log(`report: validation/${path.basename(out)}`);
   for (const [name, c] of Object.entries(checks)) console.log(`  ${name}: ${c.pass ? 'pass' : (c.inconclusive ? 'inconclusive' : 'FAIL')}${c.reason ? ` - ${c.reason}` : ''}`);
-  console.log(report.pass ? 'LEVEL 2 PASS' : 'LEVEL 2 FAIL');
-  process.exit(report.pass ? 0 : 1);
+  if (trackerReach.message) console.log(`  ${trackerReach.message}`);
+  console.log(`LEVEL 2 ${result.toUpperCase()}`);
+  process.exit(result === 'pass' ? 0 : (result === 'inconclusive' ? 3 : 1));
 }
 
-module.exports = { readNetLog, netLogRequests, agreement, ID_PARAM, SYNC_PATH };
+module.exports = { readNetLog, netLogRequests, agreement, verdict, ID_PARAM, SYNC_PATH, FIRST_PARTY_ID };
 
 if (MAIN) main().catch((e) => { console.error(e); fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 5 }); process.exit(2); });

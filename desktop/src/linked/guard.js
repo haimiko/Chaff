@@ -62,7 +62,7 @@ async function openLinked(dir, o) {
     const info = { url: req.url(), rule: d.rule };
     ctx.chaffBlocked.push(info);
     if (o.onBlocked) o.onBlocked(info);
-    return route.abort('blockedbyclient').catch(() => {});
+    return route.abort('accessdenied').catch(() => {}); // ERR_ACCESS_DENIED: Chaff's own rule, not the network (see engine/reach.js)
   });
   await ctx.addInitScript({ content: NO_FORMS });
   ctx.on('response', (res) => {

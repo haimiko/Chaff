@@ -93,7 +93,7 @@ test('linked guard: clicking a marked link to a blocked path never reaches the s
   for (const bad of ['/account/settings', '/aclk', '/logout']) {
     const link = links.find((l) => new URL(l.href).pathname === bad);
     // eslint-disable-next-line no-await-in-loop
-    await assert.rejects(session.followLink(page, link), /ERR_BLOCKED_BY_CLIENT|blocked/i, bad);
+    await assert.rejects(session.followLink(page, link), /ERR_ACCESS_DENIED|blocked/i, bad);
     assert.equal(seen.filter((r) => r.path.startsWith(bad)).length, 0, `${bad} never requested`);
   }
 });
@@ -112,7 +112,7 @@ test('linked guard: provider pages that are not allow-listed are blocked before 
   const page = ctx.pages()[0];
   for (const u of ['https://www.facebook.com/', 'https://www.google.com/search?q=bees', 'https://accounts.google.com/', 'https://www.youtube.com/feed/subscriptions']) {
     // eslint-disable-next-line no-await-in-loop
-    await assert.rejects(page.goto(u, { timeout: 15000 }), /ERR_BLOCKED_BY_CLIENT/, u);
+    await assert.rejects(page.goto(u, { timeout: 15000 }), /ERR_ACCESS_DENIED/, u);
   }
   assert.ok(ctx.chaffBlocked.length >= 4);
 });

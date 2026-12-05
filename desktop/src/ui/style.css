@@ -235,3 +235,4 @@ footer.foot a { color: var(--ink2); margin-left: 14px; }
 .urlbar .cycle div { height: 20px; }
 .prefers-reduced-motion * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+p.warn { color: #ff9a90; border-left: 3px solid var(--red); padding-left: 10px; }

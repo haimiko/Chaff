@@ -82,6 +82,7 @@ function devCard() {
 
 (async () => {
   const st = await renderTop();
-  main.append(backLink(), await level3Card(st), await level4Card(), devCard());
+  const sum = await window.chaff.stats.summary();
+  main.append(backLink(), reachCard(sum.reach, 'margin-bottom:20px'), await level3Card(st), await level4Card(), devCard());
   await renderFooter();
 })();

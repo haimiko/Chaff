@@ -19,6 +19,7 @@ function streakBadge(n, what) {
   main.append(h('section', { class: 'card' }, h('h2', {}, 'Your activity'),
     h('div', { class: 'row' }, streakBadge(s.persona.streak, 'noise'), streakBadge(s.baseline.streak, 'scan')),
     h('p', { style: 'margin-top:12px' }, sv.count ? `${plural(sv.count, 'site')} caught pricing by profile: ${sv.flaggedDomains.join(', ')}` : 'No sites caught yet.')));
+  main.append(reachCard(s.reach));
   main.append(h('section', { class: 'card', style: 'margin-top:20px' }, h('h2', {}, 'Your rank'),
     h('ul', { class: 'list ladder' }, ...r.ladder.map((rk, i) => {
       const reached = p.total >= rk.min;

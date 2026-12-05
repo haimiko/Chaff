@@ -91,7 +91,7 @@ async function arriveViaSearch(page, url, { log, settings, state }) {
     if (!hit) continue;
     const sel = `a[data-chaff-r="${hit.i}"]`;
     await page.$eval(sel, (a) => { a.removeAttribute('target'); }).catch(() => {});
-    if (state) state.bucket = []; // count only the site's own requests, not the results page's
+    if (state) state.reach.reset(); // count only the site's own requests, not the results page's
     let resp = null;
     try {
       const [r] = await Promise.all([

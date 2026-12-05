@@ -21,6 +21,7 @@ if (!app.requestSingleInstanceLock()) {
   const roster = require('./engine/roster');
   const priority = require('./engine/priority');
   const session = require('./engine/session');
+  const reach = require('./engine/reach');
   const { createScheduler } = require('./engine/scheduler');
   const capture = require('./harness/capture');
   const analyze = require('./harness/analyze');
@@ -141,15 +142,18 @@ if (!app.requestSingleInstanceLock()) {
     };
   }
 
+  /** " (the network blocks most trackers here)" when it does. */
+  function reachNote(counts) { return reach.summary(counts).mostlyBlocked ? ' (the network blocks most trackers here)' : ''; }
+
   function personaSessionActivity(persona, mode) {
     const settings = settingsStore.get();
     return startActivity(mode, { persona: persona.name, personaId: persona.id, label: `${persona.name}${mode === 'background' ? ' (background)' : ''}` }, async ({ log: lg, onProgress, cancel }) => {
       lg(`${mode === 'background' ? 'Background session' : 'Session'} started: ${persona.name}`);
       const res = await session.runPersonaSession(persona, { settings, log: lg, onProgress, cancel, gaps: mode === 'persona' });
       const text = res.error ? `${persona.name}: ${res.error}`
-        : `${persona.name} ${res.cancelled ? 'stopped after' : 'visited'} ${res.pagesVisited} of ${res.totalPages} site(s), ${res.pagesLoaded} page(s), ${res.trackers} tracker hit(s)`;
+        : `${persona.name} ${res.cancelled ? 'stopped after' : 'visited'} ${res.pagesVisited} of ${res.totalPages} site(s), ${res.pagesLoaded} page(s), ${res.trackers} tracker hit(s); ${reach.short(res.reach)}${reachNote(res.reach)}`;
       lg(text);
-      stats.logActivity(mode, text, { persona: persona.name, pages: res.pagesLoaded });
+      stats.logActivity(mode, text, { persona: persona.name, pages: res.pagesLoaded, reach: reach.summary(res.reach) });
       return res;
     });
   }
@@ -183,9 +187,9 @@ if (!app.requestSingleInstanceLock()) {
     const settings = settingsStore.get();
     return startActivity('scatter', { label: 'The Scatter' }, async ({ log: lg, onProgress, cancel }) => {
       const res = await session.runScatter({ settings, log: lg, onProgress, cancel, chargeManual: stats.chargeManual, personas: eligibleNow() });
-      const text = `The Scatter ${res.cancelled ? 'stopped after' : 'visited'} ${res.pagesVisited} of ${res.totalPages} page(s) across ${res.personasTouched.length} of ${res.totalPersonas} personas`;
+      const text = `The Scatter ${res.cancelled ? 'stopped after' : 'visited'} ${res.pagesVisited} of ${res.totalPages} page(s) across ${res.personasTouched.length} of ${res.totalPersonas} personas; ${reach.short(res.reach)}${reachNote(res.reach)}`;
       lg(text);
-      stats.logActivity('scatter', text, { pages: res.pagesLoaded });
+      stats.logActivity('scatter', text, { pages: res.pagesLoaded, reach: reach.summary(res.reach) });
       return { ...res, status: stats.manualStatus() };
     });
   }

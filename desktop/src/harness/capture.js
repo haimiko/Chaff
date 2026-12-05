@@ -10,6 +10,7 @@ const settingsStore = require('../core/settings');
 const stats = require('../core/stats');
 const roster = require('../engine/roster');
 const { classifyAll } = require('../engine/trackers');
+const reach = require('../engine/reach');
 const { launchPersistent, closeContext } = require('../engine/browser');
 const { isSafeLink, CHALLENGE, CHALLENGE_BODY, sleep } = require('../engine/session');
 const { snapshot, readPrices, parsePrice } = require('./extract');
@@ -55,8 +56,13 @@ async function readSide(ctx, url, { divergence, shotPath }) {
   const hosts = [];
   const xhr = [];
   let cookieVaried = false;
-  const onReq = (r) => hosts.push(r.url());
+  // Each request with its outcome: only trackers that answered are listed; network-blocked ones are counted apart.
+  const byReq = new Map();
+  const onReq = (r) => { const e = { url: r.url(), outcome: 'pending' }; byReq.set(r, e); hosts.push(e); };
+  const onDone = (r) => { const e = byReq.get(r); if (e) e.outcome = 'ok'; };
+  const onFail = (r) => { const e = byReq.get(r); if (e && e.outcome !== 'ok') e.outcome = reach.outcomeOf(r.failure() && r.failure().errorText); };
   const onRes = (res) => {
+    onDone(res.request());
     try {
       if (res.request().isNavigationRequest() && res.frame() === page.mainFrame()) {
         cookieVaried = /(^|,)\s*cookie\s*(,|$)/i.test(res.headers().vary || '');
@@ -69,6 +75,8 @@ async function readSide(ctx, url, { divergence, shotPath }) {
   };
   page.on('request', onReq);
   page.on('response', onRes);
+  page.on('requestfinished', onDone);
+  page.on('requestfailed', onFail);
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     let raw = null;
@@ -91,7 +99,9 @@ async function readSide(ctx, url, { divergence, shotPath }) {
       // Both profiles are Chaff's own (never logged in), so a screenshot shows nothing personal.
       if (shotPath) await page.screenshot({ path: shotPath, fullPage: true, timeout: 15000 }).catch(() => {});
     }
-    out.trackers = classifyAll(hosts).map((t) => ({ domain: t.domain, company: t.company, category: t.category }));
+    out.trackers = classifyAll(hosts.filter((e) => e.outcome === 'ok').map((e) => e.url)).map((t) => ({ domain: t.domain, company: t.company, category: t.category }));
+    const r = reach.tally(hosts);
+    out.trackerReach = { tried: r.tried, connected: r.connected, blocked: r.blocked, blockedDomains: r.blockedDomains };
     out._anchors = await page.$$eval('a[href]', (as) => as.slice(0, 3000).map((a) => ({
       href: a.href, rel: a.getAttribute('rel') || '', text: (a.innerText || '').slice(0, 200), parent: a.parentElement ? (a.parentElement.innerText || '').slice(0, 300) : '',
     }))).catch(() => []);
@@ -101,6 +111,8 @@ async function readSide(ctx, url, { divergence, shotPath }) {
   } finally {
     page.off('request', onReq);
     page.off('response', onRes);
+    page.off('requestfinished', onDone);
+    page.off('requestfailed', onFail);
   }
 }
 
