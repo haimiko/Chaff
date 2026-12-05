@@ -10,16 +10,17 @@ FrankOS and is not affiliated with it.
 
 ## Platforms
 
-| Platform | Folder     | Status      |
-|----------|------------|-------------|
-| Windows  | `desktop/` | in progress |
+| Platform | Folder     | Status |
+|----------|------------|--------|
+| Windows  | `desktop/` | built and tested (x64 installer and portable .exe); pre-release coming |
+| macOS    | `desktop/` | built and tested (Apple silicon and Intel, .dmg and .zip, unsigned); pre-release coming |
+| Linux    | `desktop/` | built and tested (x86_64 AppImage and .deb); pre-release coming |
 | Android  | `android/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/android-v0.1.0) |
-| macOS    | `desktop/` | in progress (same Electron app, built on a Mac) |
-| Linux    | `desktop/` | in progress (same Electron app: AppImage and .deb) |
-| iOS      | `ios/`     | in progress |
+| iOS      | `ios/`     | in progress (no download: iOS apps can only be installed through the App Store or TestFlight) |
 
-Downloads are on the [releases page](https://github.com/haimiko/Chaff/releases). A pre-release works
-but is still being tested; expect rough edges.
+Windows, macOS and Linux are one Electron app. Downloads are on the
+[releases page](https://github.com/haimiko/Chaff/releases). A pre-release works but is still being
+tested; expect rough edges.
 
 ## Features
 
@@ -37,7 +38,8 @@ but is still being tested; expect rough edges.
 - **Stats**: pages visited, tracker requests that connected or were blocked, top tracker domains and a
   daily streak. There are no points, ranks or locked features.
 - **Site health**: sites that fail three times in a row are dropped.
-- Tray / menu-bar control on desktop and a notification with controls on Android.
+- **Control**: notification-area icon on Windows, menu-bar icon on macOS, tray icon on Linux, and a
+  notification with controls on Android.
 
 ## Privacy
 
@@ -50,7 +52,15 @@ but is still being tested; expect rough edges.
 
 ## Building
 
-See `desktop/README.md` (Windows and macOS) and `android/README.md` (Android).
+| Folder     | What it is                                              | How to build |
+|------------|---------------------------------------------------------|--------------|
+| `desktop/` | Windows, macOS and Linux app (Electron)                 | `desktop/README.md` |
+| `android/` | Android app (Kotlin, Jetpack Compose)                   | `android/README.md` |
+| `ios/`     | iOS app (SwiftUI), needs a Mac with Xcode               | `ios/README.md` |
+| `shared/`  | persona list, tracker list and tracker counter that every app ships an exact copy of | `shared/README.md` |
+
+How each app is checked against real tracker traffic: `VALIDATION.md`. Optional linked accounts:
+`LINKED-ACCOUNTS.md`.
 
 ## Responsible use
 
