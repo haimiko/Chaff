@@ -107,7 +107,7 @@
       "category": "Utility",
       "executableName": "chaff",
       "synopsis": "Browsing-noise generator",
-      "description": "Runs made-up personas through your installed Chrome, Edge or Chromium so trackers profile interests that are not yours.",
+      "description": "Runs made-up personas through your installed Chrome, Edge, Chromium or Firefox so trackers profile interests that are not yours.",
       "maintainer": "Chaff contributors <noreply@users.noreply.github.com>",
       "vendor": "Chaff contributors",
       "artifactName": "Chaff-${version}-linux-${arch}.${ext}",
