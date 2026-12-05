@@ -15,7 +15,7 @@ FrankOS and is not affiliated with it.
 | Windows  | `desktop/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/desktop-v0.1.0): x64 installer and portable .exe, unsigned |
 | macOS    | `desktop/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/desktop-v0.1.0): Apple silicon and Intel, .dmg and .zip, unsigned |
 | Linux    | `desktop/` | pre-release [0.1.0](https://github.com/haimiko/Chaff/releases/tag/desktop-v0.1.0): x86_64 AppImage and .deb, unsigned |
-| Android  | `android/` | pre-release [0.1.1](https://github.com/haimiko/Chaff/releases/tag/android-v0.1.1): APK for Android 8.0 or later, debug-signed |
+| Android  | `android/` | pre-release [0.1.2](https://github.com/haimiko/Chaff/releases/tag/android-v0.1.2): APK for Android 8.0 or later, debug-signed |
 | iOS      | `ios/`     | in progress (no download: iOS apps can only be installed through the App Store or TestFlight) |
 
 Windows, macOS and Linux are one Electron app. Downloads are on the
@@ -31,7 +31,11 @@ tested; expect rough edges.
   never on until you turn them on.
 - **Noise sessions**: visits persona sites and runs real searches, reads pages for a few seconds and
   follows a couple of same-site links. It never logs in, fills forms, buys anything or downloads files.
-- **Background mode**: runs sessions while the computer is idle, with a daily cap you choose.
+- **Background mode**: runs sessions while the computer is idle (on phones, spread over the day), one at a
+  time with a random gap between them. There is no daily limit.
+- **Browsers**: on Windows, macOS and Linux Chaff drives a browser you already have: Edge, Chrome or Firefox
+  (159 or later), plus Chromium on Linux. It downloads no browser, and Edge persona profiles are kept signed
+  out of your Windows Microsoft account. The phone apps use the system web view.
 - **Mixed session**: one long session mixing pages from every persona.
 - **Price check**: compares prices and trackers seen by a persona-aged profile against a fresh
   one on retail and travel sites, to spot personalised pricing.
