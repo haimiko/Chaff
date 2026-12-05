@@ -251,7 +251,11 @@ class WebViewBrowser private constructor(
             cacheMode = WebSettings.LOAD_DEFAULT
         }
         // Third-party cookies on: trackers are meant to see (and profile) the persona.
+        // With multi-profile WebView the setting must go through the profile's own cookie manager.
+        val cm = cookieManager(options.profile)
+        cm.setAcceptThirdPartyCookies(webView, true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        android.util.Log.d("ChaffBrowser", "third-party cookies: profile=${cm.acceptThirdPartyCookies(webView)} default=${CookieManager.getInstance().acceptThirdPartyCookies(webView)}")
         webView.setDownloadListener { _, _, _, _, _ -> /* never download */ }
         if (options.frameScripts.isNotEmpty() && frameScriptsSupported) {
             WebViewCompat.addWebMessageListener(webView, "chaffBridgePort", setOf("*")) { _, message, sourceOrigin, _, _ ->

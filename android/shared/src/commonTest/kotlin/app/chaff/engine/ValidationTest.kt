@@ -52,6 +52,16 @@ class ValidationTest {
         assertFalse(Validation.isIdLike("short"))
     }
 
+    @Test fun publisherPromosAndAdIntermediariesAreNotAdvertisers() {
+        val page = "https://www.recipes.example/today"
+        assertNull(Validation.advertiserOf("https://www.recipes.example/newsletter", page, trackers))
+        assertNull(Validation.advertiserOf("https://googleads.g.doubleclick.net/aclk?adurl=https%3A%2F%2Fshop.recipes.example%2F", page, trackers))
+        assertNull(Validation.advertiserOf("https://adssettings.google.com/whythisad?x=1", page, trackers))
+        assertNull(Validation.advertiserOf("https://www.google.com/url?q=1", page, trackers))
+        assertNull(Validation.advertiserOf("https://popular.tblcontent.com/article/1", page, trackers))
+        assertEquals("woodcraft.com", Validation.advertiserOf("https://googleads.g.doubleclick.net/aclk?adurl=https%3A%2F%2Fwww.woodcraft.com%2Fp", page, trackers))
+    }
+
     @Test fun landingDomainIsReadFromTheLinkNeverFetched() {
         assertEquals("woodcraft.com", Validation.landingDomain("https://googleads.g.doubleclick.net/aclk?sa=l&adurl=https%3A%2F%2Fwww.woodcraft.com%2Fp%2F1", trackers))
         assertEquals("woodcraft.com", Validation.landingDomain("https://www.googleadservices.com/pagead/aclk?adurl=https://shop.woodcraft.com/x", trackers))

@@ -88,6 +88,26 @@ object Validation {
         return if (trackers.isTrackerHost(u.host)) null else Urls.siteOf(u.host)
     }
 
+    /**
+     * Sites that show up in ad slots without being the advertiser: ad platforms' own "why this
+     * ad" / ad-choices pages and content-recommendation networks' hosting domains.
+     */
+    val AD_INTERMEDIARIES = setOf(
+        "google.com", "adssettings.google.com", "taboola.com", "tblcontent.com", "outbrain.com",
+        "aboutads.info", "youradchoices.com", "youronlinechoices.com", "adchoices.com", "criteo.com",
+    )
+
+    /**
+     * The advertiser behind an ad link seen on [pageUrl]: its landing domain, unless that is the
+     * publisher itself (house promos in ad slots) or an ad intermediary.
+     */
+    fun advertiserOf(href: String, pageUrl: String, trackers: TrackerList): String? {
+        val d = landingDomain(href, trackers) ?: return null
+        val publisher = Urls.parse(pageUrl)?.host?.let(Urls::siteOf)
+        if (d == publisher || d in AD_INTERMEDIARIES) return null
+        return d
+    }
+
     /** Interest of an advertiser domain: the table first, then keywords in the domain name. */
     fun interestOf(domain: String, cfg: ProbeConfig): String? {
         cfg.advertisers[domain]?.let { return it }

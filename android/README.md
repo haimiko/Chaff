@@ -15,14 +15,16 @@ newer JDKs).
 ```powershell
 cd android
 .\gradlew assembleDebug          # -> dist\chaff-debug.apk
-.\gradlew :shared:jvmTest        # engine unit tests (43), no device needed
-.\gradlew connectedDebugAndroidTest   # WebView tests on a running emulator/device (needs network)
+.\gradlew :shared:jvmTest        # engine unit tests (81), no device needed
+.\gradlew connectedDebugAndroidTest   # instrumented tests on a running emulator/device
 ```
 
-`connectedDebugAndroidTest` includes `SiteHealthTest`, which loads every persona site in the real
+Two instrumented tests need the live web. `LiveRunsTest` (validation level 2 and a level 3 dry run) is skipped unless you pass
+`-Pandroid.testInstrumentationRunnerArguments.live=true`. `connectedDebugAndroidTest` also includes `SiteHealthTest`, which loads every persona site in the real
 WebView and fails if fewer than 80% are usable (results in logcat, tag `SiteHealth`). To check
 only some personas, add
-`-Pandroid.testInstrumentationRunnerArguments.personas=beekeeper,stargazer`.
+`-Pandroid.testInstrumentationRunnerArguments.personas=beekeeper,stargazer`. To skip it, add
+`-Pandroid.testInstrumentationRunnerArguments.notClass=app.chaff.android.SiteHealthTest`.
 
 Toolchain: Gradle 8.7, AGP 8.5.2, Kotlin 2.0.21, Compose BOM 2024.10, androidx.webkit 1.14,
 compileSdk/targetSdk 35, minSdk 26.
@@ -31,16 +33,22 @@ compileSdk/targetSdk 35, minSdk 26.
 
 ```
 shared/                 Kotlin Multiplatform engine (no Android APIs in commonMain)
-  assets/personas.json  12 personas: sites + search queries       } bundled as-is by Android,
+  assets/personas.json  16 personas: sites + search queries       } bundled as-is by Android,
   assets/trackers.json  tracker domains by category (from desktop) } and later by iOS
-  assets/page.js        read-only page helper: info, links, scroll, search results
+  assets/page.js        read-only page helper: info, links, scroll, search results, prices
+  assets/validation/    counter.js (shared with desktop), adscan.js, probes.json
   src/commonMain        Urls, LinkRules, Challenge, Planner, Scheduler, Ledger (health, stats,
-                        points, streaks), SearchResults, ChaffEngine (session runner + state)
+                        points, streaks), SearchResults, ChaffEngine (session runner + state),
+                        PriceCheck, Validation (L1-L3 maths), Linked (linked-account rules), Runs
   src/commonTest        engine tests against a scripted fake browser
 app/                    Android app
   WebViewBrowser.kt     NoiseBrowser on an app-owned WebView, one WebView profile per persona
   NoiseService.kt       foreground service = the "tray": notification, actions, scheduler
-  ui/                   Compose screens: Home, Personas, Activity, Settings, Watch
+  LiveValidation.kt     validation level 2 (debug builds)
+  ProbeWorker.kt        validation level 3: WorkManager, twice a day, off by default
+  ui/                   Compose screens: Home, Personas, Activity, Tools (price check,
+                        validation, linked accounts), Settings, Watch
+validation/             LEVEL2-ANDROID.md (mitmproxy procedure), mitm_hosts.py, compare_mitm.py
 ```
 
 **Why this shape.** Playwright does not exist on Android, so a session drives an app-owned
@@ -75,9 +83,20 @@ only while a session runs.
    every third-party request those pages make, from your network, with that persona's cookies.
 2. **Searches** of persona queries on DuckDuckGo (default) or Bing.
 3. **Discovery** (off by default): a search for "<site> alternatives" after a session.
-4. The WebView's own normal traffic (e.g. Google Safe Browsing, if enabled on the device).
+4. **Price check** (only when you run one): the product pages you enter, loaded once in a persona
+   profile and once in a fresh throwaway profile.
+5. **Validation probe, level 3** (off by default): twice a day, on unmetered networks only, seed
+   visits to retailer pages and probe visits to a few news and recipe pages, in a persona profile
+   and in a control profile. Ads are read from the page; their click URLs are never requested.
+6. **Live validation, level 2** (debug builds only, on demand): three persona sessions.
+7. **Linked accounts** (off by default, only after you sign in yourself): persona browsing in the
+   linked profile, at most 4 sessions a day by default (8 at most), between 08:00 and 23:00.
+8. The WebView's own normal traffic (e.g. Google Safe Browsing, if enabled on the device).
+9. "Report an issue" in Settings opens the project's issue page in your own browser, and only
+   when you tap it.
 
-Nothing else: no analytics, no accounts, no update checks, no stats upload, no fonts from the web.
+Nothing else: no analytics, no crash reports, no update checks, no stats upload, no IP lookup, no
+fonts from the web.
 State is one JSON file in the app's private storage (`files/chaff-state.json`).
 
 ## Rules it keeps
@@ -89,15 +108,30 @@ State is one JSON file in the app's private storage (`files/chaff-state.json`).
   site out of rotation, and after two removals the persona asks you to add a site.
 - Never logs in, fills or submits forms, clicks ads, adds to cart, downloads, opens pop-ups or
   non-web links, answers JS dialogs, or grants location/camera/mic. Cookie banners are left alone.
-- Sensitive themes (health, pregnancy, money trouble, a real town) are deliberately not personas.
+- Sensitive personas (Gut Health, Expecting Parent, Crypto Watcher) ship labelled "Sensitive" and
+  switched off. They never run in linked-account sessions. No persona is based on a real town.
+- Linked accounts: every request in the linked profile is checked. Only GETs are allowed, the
+  provider's own sites are never loaded by sessions, account, payment and ad-click paths are
+  blocked, and nothing is typed, clicked or submitted. Sessions pause on a challenge, an HTTP 429
+  or a sign-out. Google is not offered on phones.
 
 ## Verified on an emulator (Pixel 9 Pro AVD, Android 17 / API 37, WebView 150)
 
-- 43 engine unit tests and 6 instrumented tests pass (5 WebView tests plus `SiteHealthTest`).
-- Site health: every one of the 120 persona sites was loaded in the real WebView. Five turned out
-  to be behind bot walls (two "checking your browser" pages, three HTTP 403s), and Chaff counts
-  those as failures, as it should. They were replaced with sites that load, and the re-check
-  passed. Sites change, so rerun `SiteHealthTest` before a release.
+- 82 engine unit tests pass. 17 instrumented tests: the 12 offline ones pass (WebView browser,
+  foreground service, validation level 1, ad reader, linked-account guard). The 5 live-web ones
+  (`SiteHealthTest`, `LiveRunsTest`, `CookieProbeTest`) were run separately; results below.
+- Validation level 1 passes: both counters match the fixture manifest exactly (9 tracker
+  requests, same keys and categories), 1 sync call, 3 pages, only safe links, no POST, and the
+  500 and challenge pages took strikes and were removed after three.
+- Site health: all 160 persona sites were loaded in the real WebView. Sites that failed or turned
+  out to be bot-walled, squatted or redirected were replaced, and the current lists load 100%.
+  Sites change, so rerun `SiteHealthTest` before a release.
+- Validation level 2 (live, 3 personas), two runs. Counter agreement was 100/86/82% in the first
+  run and 100/100/100% in the second, which passes. Cookie persistence and ID syncs fail on this
+  emulator (see Known limits). The mitmproxy cross-check was not run.
+- Validation level 3 dry run: seeded 2 personas (6 retailer pages) and probed 5 pages in the noise
+  and control profiles (15 pages). It read 8 ads on the noise side and 4 on control without
+  requesting any click URL. The verdict stays pending until 3 or more days of cycles.
 - A manual session (Amateur Astronomer) completed: 5 steps, 17 pages, 29 tracker contacts
   (googletagmanager, googlesyndication, google-analytics, parsely, clarity, doubleclick).
 - A scheduled background session ran with the app in the background and the screen off
@@ -109,8 +143,21 @@ personas, settings, background mode.
 
 ## Known limits
 
-- An off-screen WebView may be throttled by Chromium (hidden pages get slower timers); pages still
-  load and count, but lazy-loaded content may fire fewer requests than on screen.
+- **No third-party cookies on the test emulator.** On the Android 17 emulator's WebView, trackers
+  set no cookies in any profile, even a bare WebView with `setAcceptThirdPartyCookies(true)`;
+  first-party cookies work. So on this build, noise reaches trackers through first-party IDs, IP
+  and fingerprint only, and the level 2 cookie-persistence and ID-sync checks fail. Recheck on a
+  physical phone with the stable WebView (`CookieProbeTest`).
+- **Level 2 counter agreement** was 100%, 86% and 82% in the first live run (the threshold is
+  90%) and 100% for every session in the second. Every difference was a domain that only the in-page counter saw: ad-exchange and
+  header-bidding hosts. These are probably requests that never reach `shouldInterceptRequest`
+  (keepalive/beacon). A rerun of the same pages with a diagnostic (`CookieProbeTest#hookGap`)
+  found no gap, so it is intermittent. Chaff's tracker counts may therefore slightly
+  under-count, never over-count.
+- The mitmproxy capture half of level 2 is documented (`validation/LEVEL2-ANDROID.md`) but was
+  not run here.
+- Session WebViews render on a private virtual display; where that is not available, they fall
+  back to an off-screen layout, which Chromium may throttle (fewer lazy-loaded requests).
 - Per-persona profiles need a WebView with the multi-profile feature (WebView 110+ era). On older
   WebViews all personas share Chaff's one profile; Settings says which applies.
 - `release` is unsigned; only the debug APK is produced.

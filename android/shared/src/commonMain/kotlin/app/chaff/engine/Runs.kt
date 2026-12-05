@@ -183,7 +183,7 @@ suspend fun ChaffEngine.runProbeCycle(
                 pages++
                 b.takeRequests() // probe pages are not counted as noise
                 val links = b.takeFrameReports().filter { it.kind == "ads" }.flatMap { it.urls }.distinct()
-                links.mapNotNull { Validation.landingDomain(it, trackers) }.distinct().forEach { d ->
+                links.mapNotNull { Validation.advertiserOf(it, u, trackers) }.distinct().forEach { d ->
                     into.add(AdSeen(d, Validation.interestOf(d, cfg)))
                 }
             }
