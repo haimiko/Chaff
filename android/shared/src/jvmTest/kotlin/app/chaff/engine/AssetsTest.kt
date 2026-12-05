@@ -74,6 +74,11 @@ class AssetsTest {
         for (u in cfg.probes) assertTrue(!trackers.isTrackerHost(Urls.parse(u)!!.host), u)
         val counter = asset("validation/counter.js")
         assertTrue("ChaffBridge" in counter && "PerformanceObserver" in counter)
+        assertTrue("answered" in counter, "counter.js reports answered flags")
+        // The copy must match the shared validation counter whenever the repository has it.
+        val shared = java.io.File("../../desktop/validation/shared/counter.js").takeIf { it.exists() }
+            ?: java.io.File("../desktop/validation/shared/counter.js").takeIf { it.exists() }
+        if (shared != null) assertEquals(shared.readText().replace("\r\n", "\n"), counter.replace("\r\n", "\n"), "counter.js differs from the shared copy")
         assertTrue("ChaffBridge" in asset("validation/adscan.js"))
     }
 }

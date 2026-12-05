@@ -52,6 +52,19 @@ class ValidationTest {
         assertFalse(Validation.isIdLike("short"))
     }
 
+    @Test fun reconcileDropsOneUnsureReportPerFailedUrl() {
+        val reports = listOf(
+            FrameReport("resources", "https://a.example/", listOf("https://t.example/p", "https://t.example/p", "https://u.example/q", "https://v.example/r"), listOf(null, null, true, null)),
+            FrameReport("resources", "https://a.example/f", listOf("https://u.example/q")),
+        )
+        val failed = listOf("https://t.example/p", "https://u.example/q", "https://w.example/never-reported")
+        // One of the two unsure t.example reports goes; the surely-answered u.example report stays and
+        // the failure takes the next, unflagged one instead.
+        assertEquals(listOf("https://t.example/p", "https://u.example/q", "https://v.example/r"), Validation.reconcile(reports, failed))
+        assertEquals(reports.flatMap { it.urls }, Validation.reconcile(reports, emptyList()))
+        assertEquals(listOf("b", "a"), Validation.connected(listOf("a", "b", "a"), listOf("a")))
+    }
+
     @Test fun firstPartyTrackerIdsAreRecognisedAndMatchedInRequests() {
         assertEquals("Google Analytics", Validation.firstPartyIdOwner("_ga_ABC123"))
         assertEquals("Meta", Validation.firstPartyIdOwner("_fbp"))

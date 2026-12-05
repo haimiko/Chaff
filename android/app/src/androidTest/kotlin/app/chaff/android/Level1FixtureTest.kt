@@ -76,13 +76,16 @@ class Level1FixtureTest {
         val summary = engine.runForValidation("fixture", factory)
         val history = browsers.flatMap { it.history.toList() }
         val reports = browsers.flatMap { it.takeFrameReports() }.filter { it.kind == "resources" }
-        val hookUrls = history.map { it.url }
-        val counterUrls = reports.flatMap { it.urls }
+        // Connected requests on both sides (none fail in the fixture, so this must change nothing).
+        val failedUrls = browsers.flatMap { it.failedHistory.toList() }
+        val hookUrls = Validation.connected(history.map { it.url }, failedUrls)
+        val counterUrls = Validation.reconcile(reports, failedUrls)
         val hook = Validation.tally(hookUrls, trackers)
         val counter = Validation.tally(counterUrls, trackers)
         val syncs = Validation.syncPairs(history.map { Validation.Req(it.url, it.referer) }, trackers)
         val st = engine.state.value
         val log = StringBuilder()
+        log.appendLine("failed=$failedUrls answeredFlags=${reports.sumOf { it.answered.size }}/${reports.sumOf { it.urls.size }}")
         log.appendLine("offscreenDisplay=${SessionHost.rendersOffscreen} pages=${summary.pages} trackersFed=${summary.trackers} hook=$hook counter=$counter syncs=$syncs")
         log.appendLine("server: " + server.requests.joinToString { "${it.method} ${it.host}${it.path}" })
         Log.i("Level1", log.toString())
@@ -96,6 +99,8 @@ class Level1FixtureTest {
             "counter trackerRequests" to (counter.total == expected["trackerRequests"]!!.jsonPrimitive.int),
             "counter byKey" to (counter.byKey == byKey),
             "counters agree" to (hook == counter),
+            "no request failed" to failedUrls.isEmpty(),
+            "counter sends answered flags" to (reports.sumOf { it.answered.size } == reports.sumOf { it.urls.size }),
             "syncCalls" to (syncs.size == expected["syncCalls"]!!.jsonPrimitive.int),
             "pagesVisited" to (summary.pages == expected["pagesVisited"]!!.jsonPrimitive.int),
             "trackersFed" to (summary.trackers == expected["trackersFedPerPage"]!!.jsonObject.values.sumOf { it.jsonPrimitive.int }),

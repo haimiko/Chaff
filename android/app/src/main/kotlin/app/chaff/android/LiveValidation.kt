@@ -72,12 +72,17 @@ object LiveValidation {
             val unreachable = reach1.unreachable - reach0.unreachable
             reachTried += tried; reachUnreachable += unreachable
             val t1 = Instant.now()
-            val history = browsers.flatMap { it.history.toList() }
+            // Both counters compare connected requests: requests that never reached a server
+            // (onReceivedError) are taken out of the hook's history and reconciled out of counter.js.
+            val failedUrls = browsers.flatMap { it.failedHistory.toList() }
+            val allHistory = browsers.flatMap { it.history.toList() }
+            val history = connectedHistory(allHistory, failedUrls)
             val reports = browsers.flatMap { it.takeFrameReports() }.filter { it.kind == "resources" }
+            val counterUrls = Validation.reconcile(reports, failedUrls)
             val intercept = history.mapNotNull { engine.trackers.classify(it.url)?.domain }.toSet()
-            val counter = reports.flatMap { r -> r.urls }.mapNotNull { engine.trackers.classify(it)?.domain }.toSet()
+            val counter = counterUrls.mapNotNull { engine.trackers.classify(it)?.domain }.toSet()
             val reqs = history.map { Validation.Req(it.url, it.referer) } +
-                reports.flatMap { r -> r.urls.map { Validation.Req(it, r.page) } }
+                reports.flatMap { r -> Validation.reconcile(listOf(r), failedUrls).map { Validation.Req(it, r.page) } }
             val syncs = Validation.syncPairs(reqs.distinct(), engine.trackers)
             syncs.forEach { pairs[it] = (pairs[it] ?: 0) + 1 }
             totalSyncs += syncs.size
@@ -97,7 +102,8 @@ object LiveValidation {
                 putJsonObject("inPageCounter") {
                     put("kind", "counter.js Resource Timing reports from every frame")
                     put("uniqueTrackerDomains", counter.size)
-                    put("resourceUrls", reports.sumOf { it.urls.size })
+                    put("resourceUrls", counterUrls.size)
+                    put("droppedAsNeverConnected", reports.sumOf { it.urls.size } - counterUrls.size)
                 }
                 put("counterAgreement", Validation.pct(ag))
                 putJsonArray("interceptOnly") { (intercept - counter).sorted().forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
@@ -120,7 +126,7 @@ object LiveValidation {
             val hosts = (intercept.map { it.substringBefore('/') } + history.mapNotNull { Urls.parse(it.url)?.host }
                 .filter { engine.trackers.isTrackerHost(it) }).distinct()
             val before = trackerCookies(Profiles.persona(p.id), hosts, sites)
-            val firstParty = firstPartyIds(Profiles.persona(p.id), history, browsers.flatMap { it.failedHistory }.toSet())
+            val firstParty = firstPartyIds(Profiles.persona(p.id), history, failedUrls.toSet())
             firstPartyIds.addAll(firstParty)
             val nextUrl = Ledger.liveSites(p, engine.state.value.persona(p.id)).firstOrNull()
             val nextOk = nextUrl != null && engine.visitOnce(p.id, nextUrl, Profiles.noiseFactory(ctx))
@@ -209,6 +215,12 @@ object LiveValidation {
         out.writeText(prettyJson.encodeToString(JsonObject.serializer(), report) + "\n")
         engine.log("Live validation: report written (${if (report["pass"].toString() == "true") "pass" else "not all checks passed"})")
         return out
+    }
+
+    /** [history] minus one entry per failed URL. */
+    private fun connectedHistory(history: List<SeenRequest>, failedUrls: List<String>): List<SeenRequest> {
+        val left = failedUrls.groupingBy { it }.eachCount().toMutableMap()
+        return history.filter { h -> val n = left[h.url] ?: 0; if (n > 0) { left[h.url] = n - 1; false } else true }
     }
 
     private data class FirstPartyId(val site: String, val name: String, val owner: String, val sentTo: List<String>)

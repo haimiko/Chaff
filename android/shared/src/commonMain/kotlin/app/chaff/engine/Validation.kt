@@ -69,6 +69,29 @@ object Validation {
     fun isIdLike(value: String): Boolean =
         value.length >= 8 && !Regex("^(true|false|null|undefined|\\d{1,10})$", RegexOption.IGNORE_CASE).matches(value)
 
+    /**
+     * counter.js reports minus requests that never connected: a refused or unresolved
+     * cross-origin load can leave a Resource Timing entry that looks like an answered one. Each
+     * failed URL removes one report of that URL not marked surely answered (the same rule as the
+     * desktop build's reach.reconcile).
+     */
+    fun reconcile(reports: List<FrameReport>, failedUrls: List<String>): List<String> {
+        val left = failedUrls.groupingBy { it }.eachCount().toMutableMap()
+        val out = ArrayList<String>()
+        for (r in reports) r.urls.forEachIndexed { i, u ->
+            val sure = r.answered.getOrNull(i) == true
+            val n = left[u] ?: 0
+            if (!sure && n > 0) left[u] = n - 1 else out.add(u)
+        }
+        return out
+    }
+
+    /** [urls] minus [failedUrls], one for one (the request hook's connected requests). */
+    fun connected(urls: List<String>, failedUrls: List<String>): List<String> {
+        val left = failedUrls.groupingBy { it }.eachCount().toMutableMap()
+        return urls.filter { u -> val n = left[u] ?: 0; if (n > 0) { left[u] = n - 1; false } else true }
+    }
+
     // ---- first-party tracker IDs ------------------------------------------------------------
 
     /**

@@ -151,7 +151,7 @@ class WebViewBrowser private constructor(
     /** Requests that never reached a server (see [isUnreachable]); drained by [takeFailedRequests]. */
     private val failed = ConcurrentLinkedQueue<String>()
     /** With keepHistory: every request URL that never reached a server (kept, not drained). */
-    val failedHistory: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    val failedHistory = ConcurrentLinkedQueue<String>()
     @Volatile private var pending: CompletableDeferred<LoadResult>? = null
     @Volatile private var dead = false
     /** True from loadUrl until the new navigation starts, so a late "finished" from the old page is ignored. */
@@ -412,7 +412,8 @@ class WebViewBrowser private constructor(
     private fun parseReport(text: String, origin: String): FrameReport? = runCatching {
         val o = json.parseToJsonElement(text).jsonObject
         val urls = (o["urls"] as? JsonArray)?.map { options.mapRequestUrl(it.jsonPrimitive.content) } ?: return null
-        FrameReport(o["kind"]?.jsonPrimitive?.content ?: "resources", options.mapRequestUrl(o["page"]?.jsonPrimitive?.content ?: origin), urls)
+        val answered = (o["answered"] as? JsonArray)?.map { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.toBooleanStrictOrNull() }.orEmpty()
+        FrameReport(o["kind"]?.jsonPrimitive?.content ?: "resources", options.mapRequestUrl(o["page"]?.jsonPrimitive?.content ?: origin), urls, answered)
     }.getOrNull()
 
     override fun takeFailedRequests(): List<String> {

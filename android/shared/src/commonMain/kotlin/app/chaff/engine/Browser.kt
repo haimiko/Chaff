@@ -38,7 +38,13 @@ interface NoiseBrowser {
 }
 
 /** What a frame script reported: [kind] "resources" (counter.js) or "ads" (ad links), from frame [page]. */
-data class FrameReport(val kind: String, val page: String, val urls: List<String>)
+data class FrameReport(
+    val kind: String,
+    val page: String,
+    val urls: List<String>,
+    /** counter.js only: per URL, true when the entry shows a response, null when it cannot tell. */
+    val answered: List<Boolean?> = emptyList(),
+)
 
 data class LoadResult(val ok: Boolean, val url: String, val error: String? = null)
 
