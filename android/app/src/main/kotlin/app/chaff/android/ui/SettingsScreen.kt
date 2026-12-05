@@ -230,4 +230,4 @@ private fun BatteryRow(ctx: Context) {
     }
 }
 
-private const val ISSUES_URL = "https://github.com/fexare/myOpenFrankOS/issues"
+private const val ISSUES_URL = "https://github.com/haimiko/Chaff/issues"
